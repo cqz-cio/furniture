@@ -14,6 +14,8 @@ function pathResolve(dir: string) {
 // https://vitejs.dev/config/
 export default ({command, mode}: ConfigEnv): UserConfig => {
     let env = {} as any
+    let renderedChunks = 0
+    let lastReport = 0
     const isBuild = command === 'build'
     if (!isBuild) {
         env = loadEnv((process.argv[3] === '--mode' ? process.argv[4] : process.argv[3]), root)
@@ -42,7 +44,26 @@ export default ({command, mode}: ConfigEnv): UserConfig => {
             // },
         },
         // 项目使用的vite插件。 单独提取到build/vite/plugin中管理
-        plugins: createVitePlugins(),
+        plugins: [
+            ...createVitePlugins(),
+            // CI stops builds after 60s without progress. Count completed chunks after
+            // Terser, without changing output or keeping a stalled build alive.
+            !!process.env.ERP_RELEASE_ID && {
+                name: 'erp-release-progress',
+                apply: 'build',
+                renderChunk: {
+                    order: 'post',
+                    handler() {
+                        const count = ++renderedChunks
+                        if (count === 1 || count % 100 === 0 || Date.now() - lastReport >= 10000) {
+                            console.info('[erp-admin] rendered chunks: ' + count)
+                            lastReport = Date.now()
+                        }
+                        return null
+                    }
+                }
+            }
+        ],
         css: {
             lightningcss: {
                 // Preserve legacy star-hack declarations by stripping invalid syntax during minification.
