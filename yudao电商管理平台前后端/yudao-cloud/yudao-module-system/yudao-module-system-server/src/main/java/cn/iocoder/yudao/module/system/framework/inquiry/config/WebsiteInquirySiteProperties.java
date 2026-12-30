@@ -56,6 +56,8 @@ public class WebsiteInquirySiteProperties {
 
         /** 是否启用该站点询盘写入。 */
         private boolean enabled;
+        /** 单独启用官网询盘双向处理。默认保持原站点协议。 */
+        private boolean caseManagementEnabled;
         /** 该站点解析到的租户编号（服务端解析，浏览器不可选）。 */
         private Long tenantId;
         /** 站点 Worker 与 ERP 之间的共享密钥（服务端专属）。 */

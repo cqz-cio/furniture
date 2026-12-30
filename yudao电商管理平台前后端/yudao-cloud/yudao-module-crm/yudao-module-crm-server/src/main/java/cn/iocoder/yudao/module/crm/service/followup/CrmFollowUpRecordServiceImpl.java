@@ -119,7 +119,8 @@ public class CrmFollowUpRecordServiceImpl implements CrmFollowUpRecordService {
         // 校验存在
         CrmFollowUpRecordDO followUpRecord = validateFollowUpRecordExists(id);
         // 校验权限
-        if (!permissionService.hasPermission(followUpRecord.getBizType(), followUpRecord.getBizId(), userId, CrmPermissionLevelEnum.OWNER)) {
+        if (websiteInquiryAccess.isManaged(followUpRecord.getBizType(), followUpRecord.getBizId())
+                || !permissionService.hasPermission(followUpRecord.getBizType(), followUpRecord.getBizId(), userId, CrmPermissionLevelEnum.OWNER)) {
             throw exception(FOLLOW_UP_RECORD_DELETE_DENIED);
         }
 
@@ -143,6 +144,9 @@ public class CrmFollowUpRecordServiceImpl implements CrmFollowUpRecordService {
     @Override
     public CrmFollowUpRecordDO getFollowUpRecord(Long id) {
         CrmFollowUpRecordDO record = crmFollowUpRecordMapper.selectById(id);
+        if (record != null && websiteInquiryAccess.isManaged(record.getBizType(), record.getBizId())) {
+            throw exception(FOLLOW_UP_RECORD_NOT_EXISTS);
+        }
         if (record != null && websiteInquiryAccess.isWebsiteOnlyOperator()
                 && !websiteInquiryAccess.canAccess(record.getBizType(), record.getBizId(), CrmPermissionLevelEnum.READ.getLevel())) {
             throw exception(cn.iocoder.yudao.module.crm.enums.ErrorCodeConstants.CRM_PERMISSION_DENIED, "跟进记录");
@@ -153,6 +157,9 @@ public class CrmFollowUpRecordServiceImpl implements CrmFollowUpRecordService {
     @Override
     @CrmPermission(bizTypeValue = "#pageReqVO.bizType", bizId = "#pageReqVO.bizId", level = CrmPermissionLevelEnum.READ)
     public PageResult<CrmFollowUpRecordDO> getFollowUpRecordPage(CrmFollowUpRecordPageReqVO pageReqVO) {
+        if (websiteInquiryAccess.isManaged(pageReqVO.getBizType(), pageReqVO.getBizId())) {
+            throw exception(FOLLOW_UP_RECORD_NOT_EXISTS);
+        }
         return crmFollowUpRecordMapper.selectPage(pageReqVO);
     }
 

@@ -235,6 +235,52 @@ class WebsiteInquirySiteServiceImplTest extends BaseMockitoUnitTest {
         verify(websiteInquiryMailService).ensureDeliveryAndSend(7001L);
     }
 
+    @Test
+    void managedExchangeIsOptInAndBoundToTheSiteTenant() {
+        TenantContextHolder.setTenantId(TENANT_ID);
+        var site = enabledSite(TENANT_ID, SECRET);
+        when(siteProperties.getSite(SITE_KEY)).thenReturn(site);
+        var request = createReqVO();
+        request.setInquiryType("documentation");
+        assertServiceException(() -> websiteInquiryService.siteNotifyInquiry(SITE_KEY, SECRET, request),
+                WEBSITE_INQUIRY_DISABLED);
+        assertServiceException(() -> websiteInquiryService.authorizeCaseExchange(SITE_KEY, SECRET),
+                WEBSITE_INQUIRY_DISABLED);
+        site.setCaseManagementEnabled(true);
+        websiteInquiryService.authorizeCaseExchange(SITE_KEY, SECRET);
+        assertServiceException(() -> websiteInquiryService.authorizeCaseExchange(SITE_KEY, "different-secret"),
+                WEBSITE_INQUIRY_UNAUTHORIZED);
+        TenantContextHolder.setTenantId(TENANT_ID + 1);
+        assertServiceException(() -> websiteInquiryService.authorizeCaseExchange(SITE_KEY, SECRET),
+                WEBSITE_INQUIRY_UNAUTHORIZED);
+    }
+
+    @Test
+    void contactQuestionRequiresNoInventedNameOrCompany() {
+        TenantContextHolder.setTenantId(TENANT_ID);
+        var site = enabledSite(TENANT_ID, SECRET);
+        site.setCaseManagementEnabled(true);
+        when(siteProperties.getSite(SITE_KEY)).thenReturn(site);
+        when(tenantService.getTenant(TENANT_ID)).thenReturn(
+                new TenantDO().setId(TENANT_ID).setContactUserId(CONTACT_USER_ID));
+        when(crmWebsiteInquiryApi.createWebsiteInquiry(any()))
+                .thenReturn(new CrmWebsiteInquiryCreateRespDTO(7001L, true));
+        var request = createReqVO();
+        request.setInquiryType("sales_question");
+        request.setName(null);
+        request.setCompanyName(null);
+        assertEquals(true, request.isValidContactName());
+        websiteInquiryService.siteNotifyInquiry(SITE_KEY, SECRET, request);
+        var captor = ArgumentCaptor.forClass(CrmWebsiteInquiryCreateReqDTO.class);
+        verify(crmWebsiteInquiryApi).createWebsiteInquiry(captor.capture());
+        assertEquals(SITE_KEY, captor.getValue().getInquirySite());
+        assertEquals("", captor.getValue().getContactName());
+        assertEquals("", captor.getValue().getCompanyName());
+        request.setInquiryType("documentation");
+        assertEquals(false, request.isValidContactName());
+        verify(websiteInquiryMailService, never()).ensureDeliveryAndSend(any());
+    }
+
     private static WebsiteInquirySiteProperties.Site enabledSite(long tenantId, String secret) {
         WebsiteInquirySiteProperties.Site site = new WebsiteInquirySiteProperties.Site();
         site.setEnabled(true);

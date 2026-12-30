@@ -19,6 +19,10 @@ export interface ClueVO {
   contactName: string // 网页联系人姓名
   companyName: string // 网页公司名称
   countryCode: string // 国家或地区电话区号
+  inquirySite?: string
+  websiteProgress?: { ownerName?: string; status: string; communication?: string; synced: boolean }
+  inquiryType?: string
+  category?: string
   inquirySubject: string // 询盘主题
   inquiryMessage: string // 询盘原始内容
   sourcePage: string // 提交页面

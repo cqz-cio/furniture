@@ -31,6 +31,7 @@ public interface CrmClueMapper extends BaseMapperX<CrmClueDO> {
                 .likeIfPresent(CrmClueDO::getCompanyName, pageReqVO.getCompanyName())
                 .likeIfPresent(CrmClueDO::getEmail, pageReqVO.getEmail())
                 .likeIfPresent(CrmClueDO::getInquirySubject, pageReqVO.getInquirySubject())
+                .eqIfPresent(CrmClueDO::getInquiryType, pageReqVO.getInquiryType())
                 .eqIfPresent(CrmClueDO::getProcessStatus, pageReqVO.getProcessStatus())
                 .eqIfPresent(CrmClueDO::getTestData, pageReqVO.getTestData())
                 .eqIfPresent(CrmClueDO::getPriority, pageReqVO.getPriority())
@@ -47,7 +48,14 @@ public interface CrmClueMapper extends BaseMapperX<CrmClueDO> {
                 .betweenIfPresent(CrmClueDO::getSubmittedAt, pageReqVO.getSubmittedAt())
                 .isNotNull(CrmClueDO::getExternalInquiryId)
                 .orderByDesc(CrmClueDO::getId);
+        restrictManaged(query, userId);
         return selectJoinPage(pageReqVO, CrmClueDO.class, query);
+    }
+
+    private static void restrictManaged(MPJLambdaWrapperX<CrmClueDO> query, Long userId) {
+        if (!CrmPermissionUtils.isCrmAdmin()) {
+            query.and(q -> q.eq(CrmClueDO::getInquirySite, "").or().eq(CrmClueDO::getOwnerUserId, userId));
+        }
     }
 
     default CrmClueDO selectByExternalInquiryId(String externalInquiryId) {
@@ -61,6 +69,7 @@ public interface CrmClueMapper extends BaseMapperX<CrmClueDO> {
         query.eqIfPresent(CrmClueDO::getProcessStatus, processStatus)
                 .eqIfPresent(CrmClueDO::getTestData, testData)
                 .isNotNull(CrmClueDO::getExternalInquiryId);
+        restrictManaged(query, userId);
         return selectCount(query);
     }
 
@@ -73,6 +82,7 @@ public interface CrmClueMapper extends BaseMapperX<CrmClueDO> {
                 .eqIfPresent(CrmClueDO::getTestData, testData)
                 .le(CrmClueDO::getSubmittedAt, overdueBefore)
                 .isNotNull(CrmClueDO::getExternalInquiryId);
+        restrictManaged(query, userId);
         return selectCount(query);
     }
 
@@ -111,6 +121,7 @@ public interface CrmClueMapper extends BaseMapperX<CrmClueDO> {
         // 未跟进 + 未转化
         query.eq(CrmClueDO::getFollowUpStatus, false)
                 .eq(CrmClueDO::getTransformStatus, false);
+        restrictManaged(query, userId);
         return selectCount(query);
     }
 

@@ -1,6 +1,8 @@
 package cn.iocoder.yudao.module.system.controller.app.inquiry.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -25,19 +27,24 @@ public class AppWebsiteInquirySiteSubmitReqVO {
     @Size(max = 64, message = "询盘编号不能超过 64 个字符")
     private String externalInquiryId;
 
-    @Schema(description = "联系人姓名", requiredMode = Schema.RequiredMode.REQUIRED, example = "Alex Morgan")
-    @NotBlank(message = "联系人姓名不能为空")
-    @Size(max = 60, message = "联系人姓名不能超过 60 个字符")
+    @Schema(description = "联系人姓名（仅联系销售可不填）", example = "Alex Morgan")
+    @Size(max = 200, message = "联系人姓名不能超过 200 个字符")
     private String name;
+
+    @JsonIgnore
+    @AssertTrue(message = "联系人姓名不能为空")
+    public boolean isValidContactName() {
+        return "sales_question".equals(inquiryType) || (name != null && !name.isBlank());
+    }
 
     @Schema(description = "邮箱", requiredMode = Schema.RequiredMode.REQUIRED, example = "alex@example.com")
     @NotBlank(message = "邮箱不能为空")
     @Email(message = "邮箱格式不正确")
-    @Size(max = 120, message = "邮箱不能超过 120 个字符")
+    @Size(max = 200, message = "邮箱不能超过 200 个字符")
     private String email;
 
     @Schema(description = "公司名称", example = "Northstar Interiors")
-    @Size(max = 80, message = "公司名称不能超过 80 个字符")
+    @Size(max = 200, message = "公司名称不能超过 200 个字符")
     private String companyName;
 
     @Schema(description = "询盘主题", requiredMode = Schema.RequiredMode.REQUIRED, example = "Hotel dining chair project")
@@ -55,7 +62,7 @@ public class AppWebsiteInquirySiteSubmitReqVO {
 
     @Schema(description = "询盘类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "quote")
     @NotBlank(message = "询盘类型不能为空")
-    @Pattern(regexp = "quote|samples|custom|catalog", message = "询盘类型不正确")
+    @Pattern(regexp = "quote|samples|custom|catalog|documentation|sales_question", message = "询盘类型不正确")
     private String inquiryType;
 
     @Schema(description = "提交页面", example = "/products/dining-room?utm_source=google")

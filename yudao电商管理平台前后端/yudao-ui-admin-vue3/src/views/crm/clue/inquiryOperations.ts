@@ -42,6 +42,31 @@ const durationLabel = (minutes: number) => {
 }
 
 export const inquirySlaMeta = (clue: Partial<ClueVO>) => {
+  if (clue.inquirySite) {
+    const flow = clue.websiteProgress
+    const comm = flow?.communication
+    if (!flow)
+      return { label: '等待明细', hint: '等待网站完整需求', type: 'info' as InquiryTagType }
+    if (comm === 'buyer_followup')
+      return { label: '买家追问', hint: '有新的买家留言', type: 'warning' as InquiryTagType }
+    if (comm === 'reply' || comm === 'share') {
+      const label = flow.synced ? (comm === 'reply' ? '回执已回复' : '回执已报价') : '等待同步'
+      return {
+        label,
+        hint: '仅表示回执发布状态，邮件另行登记',
+        type: (flow.synced ? 'success' : 'warning') as InquiryTagType
+      }
+    }
+    if (comm === 'email' || comm === 'quote_emailed')
+      return {
+        label: '已登记发信',
+        hint: '业务员已登记发信时间',
+        type: 'success' as InquiryTagType
+      }
+    if (flow.status === 'closed')
+      return { label: '已关闭', hint: '未登记对客回复', type: 'info' as InquiryTagType }
+    return { label: '待回复', hint: '尚未发布回复或登记发信', type: 'warning' as InquiryTagType }
+  }
   const submittedAt = clue.submittedAt || clue.createTime
   if (!submittedAt || !dayjs(submittedAt).isValid()) {
     return { label: '提交时间缺失', hint: '无法计算首响 SLA', type: 'info' as InquiryTagType }

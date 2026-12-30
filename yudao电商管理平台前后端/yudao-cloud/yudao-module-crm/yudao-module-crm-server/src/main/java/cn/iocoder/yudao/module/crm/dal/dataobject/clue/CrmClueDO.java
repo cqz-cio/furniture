@@ -113,6 +113,8 @@ public class CrmClueDO extends BaseDO {
      * 询盘类型（quote / samples / custom）
      */
     private String inquiryType;
+    /** 经鉴权的双向接入站点。空值沿用原业务流程。 */
+    private String inquirySite;
     /**
      * 提交页面
      */

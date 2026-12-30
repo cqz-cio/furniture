@@ -21,6 +21,13 @@ public class WebsiteInquiryAccess {
         return security.hasPermission("crm:clue:triage") && !security.hasPermission("crm:clue:update");
     }
 
+    /** Managed notes are read and written inside the assigned website case only. */
+    public boolean isManaged(Integer bizType, Long id) {
+        if (!Objects.equals(bizType, CrmBizTypeEnum.CRM_CLUE.getType()) || id == null) return false;
+        CrmClueDO clue = clueMapper.selectById(id);
+        return clue != null && StrUtil.isNotBlank(clue.getInquirySite());
+    }
+
     public boolean canAccess(Integer bizType, Long id, Integer level) {
         if (!Objects.equals(bizType, CrmBizTypeEnum.CRM_CLUE.getType())
                 || !(CrmPermissionLevelEnum.isRead(level) || CrmPermissionLevelEnum.isWrite(level))
@@ -28,6 +35,7 @@ public class WebsiteInquiryAccess {
                 || !security.hasPermission("crm:clue:triage")) return false;
         CrmClueDO clue = clueMapper.selectById(id);
         return clue != null && Objects.equals(clue.getTenantId(), TenantContextHolder.getTenantId())
+                && StrUtil.isBlank(clue.getInquirySite())
                 && StrUtil.isNotBlank(clue.getExternalInquiryId());
     }
 }

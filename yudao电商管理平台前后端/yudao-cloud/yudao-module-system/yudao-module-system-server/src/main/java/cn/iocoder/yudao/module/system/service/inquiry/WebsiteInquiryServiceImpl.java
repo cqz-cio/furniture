@@ -115,6 +115,28 @@ public class WebsiteInquiryServiceImpl implements WebsiteInquiryService {
     @Override
     public Long siteNotifyInquiry(String siteKey, String sharedSecret,
                                   AppWebsiteInquirySiteSubmitReqVO reqVO) {
+        WebsiteInquirySiteProperties.Site site = authorizedSite(siteKey, sharedSecret);
+        if (!site.isCaseManagementEnabled()
+                && ("sales_question".equals(reqVO.getInquiryType()) || "documentation".equals(reqVO.getInquiryType()))) {
+            throw exception(WEBSITE_INQUIRY_DISABLED);
+        }
+        // The larger fields belong to the managed packaging contract only.
+        if (!(site.isCaseManagementEnabled() && "packaging".equals(siteKey))
+                && (normalize(reqVO.getName()).length() > 60 || normalize(reqVO.getCompanyName()).length() > 80
+                || normalize(reqVO.getEmail()).length() > 120)) {
+            throw new cn.iocoder.yudao.framework.common.exception.ServiceException(400, "请核对站点的联系人字段长度");
+        }
+        return submitSite(siteKey, site, reqVO);
+    }
+
+    @Override
+    public void authorizeCaseExchange(String siteKey, String sharedSecret) {
+        if (!authorizedSite(siteKey, sharedSecret).isCaseManagementEnabled()) {
+            throw exception(WEBSITE_INQUIRY_DISABLED);
+        }
+    }
+
+    private WebsiteInquirySiteProperties.Site authorizedSite(String siteKey, String sharedSecret) {
         WebsiteInquirySiteProperties.Site site = siteProperties.getSite(siteKey);
         if (site == null) {
             throw exception(WEBSITE_INQUIRY_UNAUTHORIZED);
@@ -136,14 +158,21 @@ public class WebsiteInquiryServiceImpl implements WebsiteInquiryService {
             throw exception(WEBSITE_INQUIRY_UNAUTHORIZED);
         }
 
-        TenantDO tenant = tenantService.getTenant(tenantId);
+        return site;
+    }
+
+    private Long submitSite(String siteKey, WebsiteInquirySiteProperties.Site site,
+                            AppWebsiteInquirySiteSubmitReqVO reqVO) {
+        TenantDO tenant = tenantService.getTenant(site.getTenantId());
         if (tenant == null || tenant.getContactUserId() == null) {
             throw exception(WEBSITE_INQUIRY_CONFIGURATION_ERROR);
         }
-
         LocalDateTime submittedAt = LocalDateTime.now();
-        CrmWebsiteInquiryCreateRespDTO createResult = crmWebsiteInquiryApi.createWebsiteInquiry(
-                buildCrmSiteCreateReqDTO(reqVO, tenant.getContactUserId(), submittedAt));
+        CrmWebsiteInquiryCreateReqDTO dto = buildCrmSiteCreateReqDTO(reqVO, tenant.getContactUserId(), submittedAt);
+        if (site.isCaseManagementEnabled()) {
+            dto.setInquirySite(siteKey);
+        }
+        CrmWebsiteInquiryCreateRespDTO createResult = crmWebsiteInquiryApi.createWebsiteInquiry(dto);
         if (createResult == null || createResult.getInquiryId() == null) {
             throw exception(WEBSITE_INQUIRY_CONFIGURATION_ERROR);
         }

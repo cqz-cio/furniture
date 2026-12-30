@@ -88,6 +88,14 @@ public class CrmClueRespVO {
     @Schema(description = "询盘内容")
     @ExcelProperty("询盘内容")
     private String inquiryMessage;
+    private String inquiryType;
+    private String inquirySite;
+
+    public record WebsiteProgress(String ownerName, String status, String communication, boolean synced) {}
+
+    @Schema(description = "网站业务处理摘要，仅适用于已启用双向处理的站点")
+    private WebsiteProgress websiteProgress;
+    private String category;
 
     @Schema(description = "提交页面", example = "/products/dining-room")
     @ExcelProperty("提交页面")

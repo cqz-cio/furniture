@@ -42,6 +42,8 @@ public class CrmFollowUpRecordController {
     @Resource
     private CrmFollowUpRecordService followUpRecordService;
     @Resource
+    private cn.iocoder.yudao.module.crm.service.permission.WebsiteInquiryAccess websiteAccess;
+    @Resource
     private CrmContactService contactService;
     @Resource
     private CrmBusinessService businessService;
@@ -52,6 +54,9 @@ public class CrmFollowUpRecordController {
     @PostMapping("/create")
     @Operation(summary = "创建跟进记录")
     public CommonResult<Long> createFollowUpRecord(@Valid @RequestBody CrmFollowUpRecordSaveReqVO createReqVO) {
+        if (websiteAccess.isManaged(createReqVO.getBizType(), createReqVO.getBizId())) {
+            throw new cn.iocoder.yudao.framework.common.exception.ServiceException(409, "请在网站询盘详情中登记跟进");
+        }
         return success(followUpRecordService.createFollowUpRecord(createReqVO));
     }
 

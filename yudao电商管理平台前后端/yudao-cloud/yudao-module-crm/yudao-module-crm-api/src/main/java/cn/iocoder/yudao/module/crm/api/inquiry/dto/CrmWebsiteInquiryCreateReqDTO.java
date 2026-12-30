@@ -1,5 +1,7 @@
 package cn.iocoder.yudao.module.crm.api.inquiry.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -21,13 +23,18 @@ public class CrmWebsiteInquiryCreateReqDTO {
     @NotNull(message = "处理人不能为空")
     private Long ownerUserId;
 
-    @NotBlank(message = "联系人姓名不能为空")
-    @Size(max = 60, message = "联系人姓名不能超过 60 个字符")
+    @Size(max = 200, message = "联系人姓名不能超过 200 个字符")
     private String contactName;
+
+    @JsonIgnore
+    @AssertTrue(message = "联系人姓名不能为空")
+    public boolean isValidContactName() {
+        return "sales_question".equals(inquiryType) || (contactName != null && !contactName.isBlank());
+    }
 
     @NotBlank(message = "邮箱不能为空")
     @Email(message = "邮箱格式不正确")
-    @Size(max = 120, message = "邮箱不能超过 120 个字符")
+    @Size(max = 200, message = "邮箱不能超过 200 个字符")
     private String email;
 
     @Size(max = 8, message = "电话区号不能超过 8 个字符")
@@ -36,7 +43,7 @@ public class CrmWebsiteInquiryCreateReqDTO {
     @Size(max = 40, message = "电话或 WhatsApp 不能超过 40 个字符")
     private String phone;
 
-    @Size(max = 80, message = "公司名称不能超过 80 个字符")
+    @Size(max = 200, message = "公司名称不能超过 200 个字符")
     private String companyName;
 
     @NotBlank(message = "询盘主题不能为空")
@@ -51,6 +58,9 @@ public class CrmWebsiteInquiryCreateReqDTO {
 
     @Size(max = 16, message = "询盘类型不能超过 16 个字符")
     private String inquiryType;
+
+    @Size(max = 32)
+    private String inquirySite;
 
     @Size(max = 255, message = "提交页面不能超过 255 个字符")
     private String sourcePage;

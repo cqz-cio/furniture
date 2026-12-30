@@ -13411,6 +13411,281 @@ FROM (SELECT '查看目录' name,'seo:page:query' permission,1 sort UNION ALL
 WHERE NOT EXISTS(SELECT 1 FROM system_menu m WHERE m.parent_id=@tableware_catalog AND m.permission=p.permission AND m.deleted=b'0');
 DROP TEMPORARY TABLE tableware_catalog_guard;
 
+-- BEGIN V059__website_inquiry_sales.sql
+-- Opt-in website sales workflow. Existing CRM clues remain on the legacy path.
+ALTER TABLE crm_clue
+    ADD COLUMN inquiry_site varchar(32) NOT NULL DEFAULT '' COMMENT '经鉴权的双向接入站点' AFTER inquiry_type;
+
+CREATE TABLE crm_website_case (
+    tenant_id bigint NOT NULL,
+    clue_id bigint NOT NULL,
+    site_key varchar(32) NOT NULL,
+    external_id varchar(64) NOT NULL,
+    locale varchar(32) NOT NULL,
+    request_snapshot mediumtext NOT NULL COMMENT '询盘原件与私有附件索引，无文件内容',
+    state_json text NOT NULL COMMENT '销售流程与版本',
+    version int NOT NULL DEFAULT 0,
+    acknowledged_version int NOT NULL DEFAULT 0 COMMENT '网站上次确认同步的版本',
+    create_time datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (tenant_id, clue_id),
+    UNIQUE KEY uk_site_reference (tenant_id, site_key, external_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='官网询盘销售处理';
+
+CREATE TABLE crm_website_case_event (
+    tenant_id bigint NOT NULL,
+    clue_id bigint NOT NULL,
+    version int NOT NULL,
+    request_key varchar(96) NOT NULL,
+    request_hash char(64) NOT NULL,
+    actor_id bigint NULL COMMENT '客户追问为空',
+    actor_name varchar(128) NOT NULL,
+    action varchar(32) NOT NULL,
+    payload text NOT NULL COMMENT '经校验的内部事件',
+    buyer_payload text NULL COMMENT '只存明确对客发布的字段',
+    created_at bigint NOT NULL COMMENT 'UTC epoch milliseconds',
+    PRIMARY KEY (tenant_id,clue_id,version),
+    UNIQUE KEY uk_case_request (tenant_id,clue_id,request_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='官网询盘处理时间线与回执增量';
+
+-- Permissions are opt-in, not granted to existing packages, staff or other tenants.
+INSERT INTO system_menu (name, permission, type, sort, parent_id, status)
+SELECT '询盘分派', 'crm:inquiry:assign', 3, 91, parent_id, 0
+FROM system_menu WHERE permission='crm:clue:query' AND deleted=0 LIMIT 1;
+INSERT INTO system_menu (name, permission, type, sort, parent_id, status)
+SELECT '负责询盘跟进回复与报价', 'crm:inquiry:handle', 3, 92, parent_id, 0
+FROM system_menu WHERE permission='crm:clue:query' AND deleted=0 LIMIT 1;
+
+-- BEGIN V060__packaging_catalog.sql
+-- Packaging enquiry site. No blanket grants, no catalogue data, no stock or prices.
+-- Native ERP rows own category, product, standard and unit. Extension keys are immutable.
+CREATE TABLE erp_packaging_catalog (
+  tenant_id BIGINT NOT NULL PRIMARY KEY,
+  revision BIGINT NOT NULL DEFAULT 0,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE erp_packaging_category (
+  tenant_id BIGINT NOT NULL, category_id BIGINT NOT NULL, slug VARCHAR(60) NOT NULL,
+  name_en VARCHAR(128) NOT NULL, scene VARCHAR(32) NOT NULL,
+  intro_zh VARCHAR(512) NOT NULL DEFAULT '', intro_en VARCHAR(512) NOT NULL DEFAULT '',
+  PRIMARY KEY(tenant_id, category_id), UNIQUE KEY uk_category_slug(tenant_id, slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE erp_packaging_variant (
+  tenant_id BIGINT NOT NULL, product_id BIGINT NOT NULL, item_key VARCHAR(60) NOT NULL,
+  slug VARCHAR(128) NOT NULL, sku VARCHAR(64) NULL,
+  name_en VARCHAR(255) NOT NULL, size_en VARCHAR(255) NOT NULL,
+  material_zh VARCHAR(96) NOT NULL, material_en VARCHAR(96) NOT NULL,
+  capacity VARCHAR(64) NOT NULL DEFAULT '', pieces_per_carton INT NULL,
+  description_zh VARCHAR(1200) NOT NULL, description_en VARCHAR(1200) NOT NULL,
+  image_key VARCHAR(48) NOT NULL, source_key VARCHAR(32) NOT NULL, source_page INT NOT NULL,
+  sort_order INT NOT NULL, spec_version INT NOT NULL DEFAULT 1,
+  PRIMARY KEY(tenant_id, product_id), UNIQUE KEY uk_item_key(tenant_id, item_key),
+  UNIQUE KEY uk_item_slug(tenant_id, slug), UNIQUE KEY uk_item_sku(tenant_id, sku)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Each pair is stored once. Confirmation applies to the exact two specification versions only.
+CREATE TABLE erp_packaging_accessory (
+  tenant_id BIGINT NOT NULL, product_a BIGINT NOT NULL, product_b BIGINT NOT NULL,
+  version_a INT NOT NULL, version_b INT NOT NULL, confirmed BIT(1) NOT NULL DEFAULT b'0',
+  evidence VARCHAR(512) NOT NULL DEFAULT '', updated_by BIGINT NOT NULL, updated_at DATETIME NOT NULL,
+  PRIMARY KEY(tenant_id,product_a,product_b), KEY ix_accessory_b(tenant_id,product_b)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE erp_packaging_revision (
+  tenant_id BIGINT NOT NULL, revision BIGINT NOT NULL, operation VARCHAR(24) NOT NULL,
+  object_key VARCHAR(160) NOT NULL, actor BIGINT NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  detail JSON NOT NULL, PRIMARY KEY(tenant_id,revision)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE erp_packaging_reader (
+  tenant_id BIGINT NOT NULL, locale VARCHAR(8) NOT NULL, revision BIGINT NOT NULL, last_seen DATETIME NOT NULL,
+  PRIMARY KEY(tenant_id,locale)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT INTO system_menu(name,permission,type,sort,parent_id,path,icon,component,component_name,status,visible,keep_alive,always_show,creator,updater)
+SELECT '包装商品库','erp:packaging:query',2,9,parent_id,'packaging','ep:box','crm/packaging/index','CrmPackaging',0,1,0,1,'1','1'
+FROM system_menu WHERE component='crm/clue/index' AND deleted=0 LIMIT 1;
+INSERT INTO system_menu (name,permission,type,sort,parent_id,status)
+SELECT '维护包装商品','erp:packaging:update',3,1,id,0 FROM system_menu WHERE permission='erp:packaging:query' AND deleted=0 LIMIT 1;
+INSERT INTO system_menu (name,permission,type,sort,parent_id,status)
+SELECT '核实配件适配','erp:packaging:verify',3,2,id,0 FROM system_menu WHERE permission='erp:packaging:query' AND deleted=0 LIMIT 1;
+
+-- BEGIN V061__website_sales_operations.sql
+-- Preserve submitted fields in full. Legacy sites still enforce their original limits at intake.
+ALTER TABLE crm_clue
+  MODIFY COLUMN contact_name varchar(200) NOT NULL DEFAULT '' COMMENT '网页联系人姓名',
+  MODIFY COLUMN company_name varchar(200) NOT NULL DEFAULT '' COMMENT '网页公司名称';
+ALTER TABLE crm_customer MODIFY COLUMN name varchar(200) NOT NULL DEFAULT '' COMMENT '客户名称';
+ALTER TABLE crm_contact MODIFY COLUMN name varchar(200) NOT NULL DEFAULT '' COMMENT '联系人姓名';
+
+-- Public itemized offers are an immutable projection of a saved version. No internal costs here.
+ALTER TABLE crm_website_case_event MODIFY payload mediumtext NOT NULL, MODIFY buyer_payload mediumtext NULL;
+CREATE TABLE crm_website_quote_item (
+  tenant_id bigint NOT NULL,
+  clue_id bigint NOT NULL,
+  quote_version int NOT NULL,
+  line_no int NOT NULL,
+  source_line varchar(100) COLLATE utf8mb4_bin NOT NULL,
+  description varchar(360) NOT NULL,
+  quantity bigint NOT NULL,
+  unit varchar(12) NOT NULL,
+  unit_price decimal(18,6) NOT NULL,
+  line_total decimal(32,4) NOT NULL,
+  currency char(3) NOT NULL,
+  valid_until date NOT NULL,
+  PRIMARY KEY(tenant_id,clue_id,quote_version,line_no),
+  UNIQUE KEY uk_quote_source(tenant_id,clue_id,quote_version,source_line)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- One mutex per tenant and normalized name. Existing unrelated CRM permissions are not changed.
+CREATE TABLE crm_website_customer_lock (
+  tenant_id bigint NOT NULL,
+  company varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL,
+  PRIMARY KEY(tenant_id,company)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE crm_website_outcome (
+  tenant_id bigint NOT NULL,
+  clue_id bigint NOT NULL,
+  result varchar(8) NOT NULL,
+  customer_id bigint NULL,
+  contact_id bigint NULL,
+  quote_version int NULL,
+  currency char(3) NULL,
+  subtotal decimal(34,4) NULL,
+  loss_reason varchar(24) NULL,
+  evidence varchar(1000) NOT NULL,
+  actor_id bigint NOT NULL,
+  finished_at bigint NOT NULL,
+  PRIMARY KEY(tenant_id,clue_id),
+  KEY ix_customer(tenant_id,customer_id,result,finished_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- No assignment or management permissions are granted by this migration.
+
+-- BEGIN V062__packaging_notices.sql
+-- Opt-in packaging notifications, independent from buyer-facing replies and manual first response.
+CREATE TABLE crm_website_notice (
+    id bigint NOT NULL AUTO_INCREMENT,
+    tenant_id bigint NOT NULL,
+    clue_id bigint NOT NULL,
+    event_type varchar(32) NOT NULL,
+    anchor_key varchar(80) NOT NULL,
+    user_id bigint NOT NULL,
+    channel varchar(16) NOT NULL,
+    state varchar(16) NOT NULL DEFAULT 'pending',
+    attempts int NOT NULL DEFAULT 0,
+    next_at bigint NOT NULL DEFAULT 0,
+    sent_at bigint NULL,
+    message_id bigint NULL,
+    error_code varchar(40) NULL,
+    created_at bigint NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_notice (tenant_id,clue_id,event_type,anchor_key,user_id,channel),
+    INDEX by_notice_state (tenant_id,state,next_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='询盘主动提醒，按事项、接收人及渠道分别去重';
+
+-- BEGIN V063__packaging_operations.sql
+-- Packaging-only review records. No blanket package, role or tenant grants.
+CREATE TABLE erp_packaging_evidence (
+  tenant_id BIGINT NOT NULL, product_id BIGINT NOT NULL, spec_version INT NOT NULL,
+  image_key VARCHAR(48) NOT NULL, rights_ref VARCHAR(400) NOT NULL, supply_ref VARCHAR(400) NOT NULL,
+  state VARCHAR(16) NOT NULL, revision INT NOT NULL,
+  actor BIGINT NOT NULL, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (tenant_id,product_id,spec_version)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- A revision is immutable. Only workflow fields change. The current public version remains
+-- live until the reviewed replacement is explicitly published or the prior version expires.
+CREATE TABLE erp_packaging_document (
+  id BIGINT NOT NULL AUTO_INCREMENT, tenant_id BIGINT NOT NULL, series CHAR(32) NOT NULL,
+  version INT NOT NULL, kind VARCHAR(16) NOT NULL, item_key VARCHAR(60) NOT NULL,
+  spec_version INT NOT NULL, title_zh VARCHAR(140) NOT NULL, title_en VARCHAR(180) NOT NULL,
+  locale VARCHAR(8) NOT NULL, expires_on DATE NOT NULL, state VARCHAR(16) NOT NULL,
+  reason VARCHAR(300) NOT NULL DEFAULT '', actor BIGINT NOT NULL, created_by BIGINT NOT NULL,
+  file_pdf MEDIUMBLOB NOT NULL, content_hash CHAR(64) NOT NULL, file_size INT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY(id), UNIQUE KEY uk_packaging_file_version(tenant_id,series,version),
+  KEY ix_packaging_file_reader(tenant_id,state,item_key,spec_version,expires_on)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE erp_packaging_review_log (
+  id BIGINT NOT NULL AUTO_INCREMENT, tenant_id BIGINT NOT NULL,
+  target VARCHAR(16) NOT NULL, object_id BIGINT NOT NULL, version INT NOT NULL,
+  action VARCHAR(24) NOT NULL, note VARCHAR(900) NOT NULL, actor BIGINT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY(id), KEY ix_packaging_review(tenant_id,target,object_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO system_menu(name,permission,type,sort,parent_id,path,icon,component,component_name,status,visible,keep_alive,always_show,creator,updater)
+SELECT '包装站运营','erp:packaging:operations',2,8,parent_id,'packaging-operations','ep:data-analysis','crm/packagingOps/index','CrmPackagingOps',0,1,0,1,'1','1'
+FROM system_menu WHERE component='crm/clue/index' AND deleted=0 LIMIT 1;
+
+-- BEGIN V064__packaging_publication.sql
+-- A release is pinned to an exact reviewed product. No automatic promotion of legacy evidence.
+CREATE TABLE erp_packaging_publication (
+  tenant_id BIGINT NOT NULL, product_id BIGINT NOT NULL, spec_version INT NOT NULL,
+  sku VARCHAR(64) NOT NULL, image_key VARCHAR(48) NOT NULL, evidence_revision INT NOT NULL,
+  released_revision BIGINT NOT NULL, released_by BIGINT NOT NULL, released_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (tenant_id,product_id), UNIQUE KEY uk_packaging_release (tenant_id,released_revision)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Add an action only. Each dedicated tenant package and role must be granted explicitly.
+INSERT INTO system_menu(name,permission,type,sort,parent_id,status)
+SELECT '包装商品发布和下架','erp:packaging:publish',3,4,id,0
+FROM system_menu WHERE permission='erp:packaging:query' AND deleted=0 LIMIT 1;
+
+-- BEGIN V065__packaging_images.sql
+-- Private product artwork. The shared public-file API must never expose a draft.
+-- No implicit grants, catalogue updates, tenant copies or bulk publication.
+CREATE TABLE erp_packaging_image (
+  tenant_id BIGINT NOT NULL,
+  image_key VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  title VARCHAR(128) NOT NULL,
+  rights_ref VARCHAR(400) NOT NULL,
+  digest CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  mime VARCHAR(24) NOT NULL,
+  pixel_width INT NOT NULL, pixel_height INT NOT NULL,
+  picture MEDIUMBLOB NOT NULL, thumbnail BLOB NOT NULL,
+  created_by BIGINT NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  archived BIT(1) NOT NULL DEFAULT b'0',
+  PRIMARY KEY (tenant_id,image_key), UNIQUE KEY uk_pack_image_digest (tenant_id,digest)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE erp_packaging_image_event (
+  id BIGINT NOT NULL AUTO_INCREMENT, tenant_id BIGINT NOT NULL, image_key VARCHAR(48) NOT NULL,
+  operation VARCHAR(16) NOT NULL, actor BIGINT NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id), KEY ix_pack_image_event (tenant_id,image_key,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- BEGIN V066__packaging_issues.sql
+-- Operational findings contain no mail bodies, credentials or buyer identities.
+-- Action history is appended to erp_packaging_review_log (target = site_issue).
+CREATE TABLE erp_packaging_issue (
+ id BIGINT NOT NULL AUTO_INCREMENT,
+ tenant_id BIGINT NOT NULL,
+ channel VARCHAR(16) NOT NULL,
+ locale VARCHAR(8) NOT NULL,
+ kind VARCHAR(24) NOT NULL,
+ fingerprint CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ title VARCHAR(320) NOT NULL,
+ stage VARCHAR(16) NOT NULL DEFAULT 'open',
+ owner_id BIGINT NULL,
+ due DATE NULL,
+ revision INT NOT NULL DEFAULT 1,
+ discovered_at DATETIME NOT NULL,
+ last_seen DATETIME NOT NULL,
+ last_checked DATETIME NOT NULL,
+ present TINYINT NOT NULL DEFAULT 1,
+ updated_at DATETIME NOT NULL,
+ PRIMARY KEY(id),
+ UNIQUE KEY uk_pack_issue_scope(tenant_id,channel,locale,kind,fingerprint),
+ KEY ix_pack_issue_inbox(tenant_id,channel,stage,due,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- BEGIN Oakved demo catalog
 -- Oakved demo catalog: tenant 121, 26 mall products, ERP products, stock and mappings.
 SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -13673,4 +13948,12 @@ INSERT INTO `schema_migrations`(version,description,script_name,checksum_sha256)
 INSERT INTO `schema_migrations`(version,description,script_name,checksum_sha256) VALUES('056','tableware erp operations','V056__tableware_erp_operations.sql','6efb7737f3501f999ffa90349120496b44a044d772b2a3ab9662f574adc72ac6') ON DUPLICATE KEY UPDATE checksum_sha256=VALUES(checksum_sha256);
 INSERT INTO `schema_migrations`(version,description,script_name,checksum_sha256) VALUES('057','tableware management menus','V057__tableware_management_menus.sql','ebb26a4a100f036b7e20ce6a6ad0593af297b8171de7168fa2c35e17c5d577fb') ON DUPLICATE KEY UPDATE checksum_sha256=VALUES(checksum_sha256);
 INSERT INTO `schema_migrations`(version,description,script_name,checksum_sha256) VALUES('058','tableware catalog actions','V058__tableware_catalog_actions.sql','d37e3d71ba32ef8687fca5589020f67a5d01b0ff4b9062c6b71bb9a3d966c2f7') ON DUPLICATE KEY UPDATE checksum_sha256=VALUES(checksum_sha256);
+INSERT INTO `schema_migrations`(version,description,script_name,checksum_sha256) VALUES('059','website inquiry sales','V059__website_inquiry_sales.sql','95bc9c0683d61f2f23163e73812f946a015ef6e93b19799359c0b7642d20970e') ON DUPLICATE KEY UPDATE checksum_sha256=VALUES(checksum_sha256);
+INSERT INTO `schema_migrations`(version,description,script_name,checksum_sha256) VALUES('060','packaging catalog','V060__packaging_catalog.sql','6f129a23fafd5c7179affe139100eea3a3897b78696346ac25e326f83a291fe4') ON DUPLICATE KEY UPDATE checksum_sha256=VALUES(checksum_sha256);
+INSERT INTO `schema_migrations`(version,description,script_name,checksum_sha256) VALUES('061','website sales operations','V061__website_sales_operations.sql','ebbe2561619de9132b50305b8a5b295e5a429065994bf08861eb071b1fd5ce89') ON DUPLICATE KEY UPDATE checksum_sha256=VALUES(checksum_sha256);
+INSERT INTO `schema_migrations`(version,description,script_name,checksum_sha256) VALUES('062','packaging notices','V062__packaging_notices.sql','6e6dd82e606e05bdf248a117c00dec000956f7e1f2f24acb7d2d04edb6f4f407') ON DUPLICATE KEY UPDATE checksum_sha256=VALUES(checksum_sha256);
+INSERT INTO `schema_migrations`(version,description,script_name,checksum_sha256) VALUES('063','packaging operations','V063__packaging_operations.sql','a077aefcdaf4bbcd6ebdf9a5c4a7cf3fdcb533d8f3a7758cf8b3db7328541651') ON DUPLICATE KEY UPDATE checksum_sha256=VALUES(checksum_sha256);
+INSERT INTO `schema_migrations`(version,description,script_name,checksum_sha256) VALUES('064','packaging publication','V064__packaging_publication.sql','b7957136548adc3f208fa723e8d1febe48bc33deebb5d15de7fb00065c06532b') ON DUPLICATE KEY UPDATE checksum_sha256=VALUES(checksum_sha256);
+INSERT INTO `schema_migrations`(version,description,script_name,checksum_sha256) VALUES('065','packaging images','V065__packaging_images.sql','714c00438ff777235113b13c2cd06a6fcd80e6f1f134130a0b3ea7265c5bbcf8') ON DUPLICATE KEY UPDATE checksum_sha256=VALUES(checksum_sha256);
+INSERT INTO `schema_migrations`(version,description,script_name,checksum_sha256) VALUES('066','packaging issues','V066__packaging_issues.sql','2f82166b792558fc327d95c226b3f1ea0f0ce7ef5e6330ee67d11a27e84555b9') ON DUPLICATE KEY UPDATE checksum_sha256=VALUES(checksum_sha256);
 SET FOREIGN_KEY_CHECKS = 1;

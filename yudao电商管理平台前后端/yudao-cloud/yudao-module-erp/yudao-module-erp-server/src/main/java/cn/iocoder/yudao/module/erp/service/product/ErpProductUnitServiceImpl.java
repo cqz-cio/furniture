@@ -8,6 +8,7 @@ import cn.iocoder.yudao.module.erp.controller.admin.product.vo.unit.ErpProductUn
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductUnitDO;
 import cn.iocoder.yudao.module.erp.dal.mysql.product.ErpProductUnitMapper;
 import com.google.common.annotations.VisibleForTesting;
+import cn.iocoder.yudao.module.erp.service.packaging.PackagingMasterGuard;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,9 @@ import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
 @Service
 @Validated
 public class ErpProductUnitServiceImpl implements ErpProductUnitService {
+
+    @Resource
+    private PackagingMasterGuard packagingMasterGuard;
 
     @Resource
     private ErpProductUnitMapper productUnitMapper;
@@ -49,6 +53,7 @@ public class ErpProductUnitServiceImpl implements ErpProductUnitService {
     public void updateProductUnit(ErpProductUnitSaveReqVO updateReqVO) {
         // 1.1 校验存在
         validateProductUnitExists(updateReqVO.getId());
+        packagingMasterGuard.requireUnlinked(PackagingMasterGuard.Kind.UNIT, updateReqVO.getId());
         // 1.2 校验名字唯一
         validateProductUnitNameUnique(updateReqVO.getId(), updateReqVO.getName());
         // 2. 更新
@@ -75,6 +80,7 @@ public class ErpProductUnitServiceImpl implements ErpProductUnitService {
     public void deleteProductUnit(Long id) {
         // 1.1 校验存在
         validateProductUnitExists(id);
+        packagingMasterGuard.requireUnlinked(PackagingMasterGuard.Kind.UNIT, id);
         // 1.2 校验产品是否使用
         if (productService.getProductCountByUnitId(id) > 0) {
             throw exception(PRODUCT_UNIT_EXITS_PRODUCT);

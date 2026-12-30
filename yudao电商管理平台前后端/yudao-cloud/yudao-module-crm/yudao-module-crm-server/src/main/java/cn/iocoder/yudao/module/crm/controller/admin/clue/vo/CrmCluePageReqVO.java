@@ -37,6 +37,9 @@ public class CrmCluePageReqVO extends PageParam {
     @Schema(description = "询盘主题", example = "Hotel dining chair project")
     private String inquirySubject;
 
+    @Schema(description = "网站询盘类型")
+    private String inquiryType;
+
     @Schema(description = "处理状态", example = "10")
     @InEnum(CrmInquiryProcessStatusEnum.class)
     private Integer processStatus;

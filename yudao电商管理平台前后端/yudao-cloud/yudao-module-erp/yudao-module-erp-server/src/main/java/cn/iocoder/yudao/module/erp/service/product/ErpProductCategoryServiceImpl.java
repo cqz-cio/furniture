@@ -6,6 +6,7 @@ import cn.iocoder.yudao.module.erp.controller.admin.product.vo.category.ErpProdu
 import cn.iocoder.yudao.module.erp.controller.admin.product.vo.category.ErpProductCategorySaveReqVO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductCategoryDO;
 import cn.iocoder.yudao.module.erp.dal.mysql.product.ErpProductCategoryMapper;
+import cn.iocoder.yudao.module.erp.service.packaging.PackagingMasterGuard;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,9 @@ import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
 @Service
 @Validated
 public class ErpProductCategoryServiceImpl implements ErpProductCategoryService {
+
+    @Resource
+    private PackagingMasterGuard packagingMasterGuard;
 
     @Resource
     private ErpProductCategoryMapper erpProductCategoryMapper;
@@ -52,6 +56,7 @@ public class ErpProductCategoryServiceImpl implements ErpProductCategoryService 
     public void updateProductCategory(ErpProductCategorySaveReqVO updateReqVO) {
         // 校验存在
         validateProductCategoryExists(updateReqVO.getId());
+        packagingMasterGuard.requireUnlinked(PackagingMasterGuard.Kind.CATEGORY, updateReqVO.getId());
         // 校验父分类编号的有效性
         validateParentProductCategory(updateReqVO.getId(), updateReqVO.getParentId());
         // 校验分类名称的唯一性
@@ -66,6 +71,7 @@ public class ErpProductCategoryServiceImpl implements ErpProductCategoryService 
     public void deleteProductCategory(Long id) {
         // 1.1 校验存在
         validateProductCategoryExists(id);
+        packagingMasterGuard.requireUnlinked(PackagingMasterGuard.Kind.CATEGORY, id);
         // 1.2 校验是否有子产品分类
         if (erpProductCategoryMapper.selectCountByParentId(id) > 0) {
             throw exception(PRODUCT_CATEGORY_EXITS_CHILDREN);

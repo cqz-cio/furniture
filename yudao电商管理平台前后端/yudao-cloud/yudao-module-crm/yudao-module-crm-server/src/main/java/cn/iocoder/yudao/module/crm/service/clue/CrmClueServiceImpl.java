@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.crm.service.clue;
 
+import cn.iocoder.yudao.module.crm.api.inquiry.PackagingChannel;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.Assert;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -31,6 +32,9 @@ import cn.iocoder.yudao.module.crm.service.customer.bo.CrmCustomerCreateReqBO;
 import cn.iocoder.yudao.module.crm.service.followup.CrmFollowUpRecordService;
 import cn.iocoder.yudao.module.crm.service.followup.bo.CrmFollowUpCreateReqBO;
 import cn.iocoder.yudao.module.crm.service.permission.CrmPermissionService;
+import cn.iocoder.yudao.module.crm.util.CrmPermissionUtils;
+import cn.iocoder.yudao.framework.common.exception.ServiceException;
+import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
 import cn.iocoder.yudao.module.crm.service.permission.bo.CrmPermissionCreateReqBO;
 import cn.iocoder.yudao.module.crm.service.permission.bo.CrmPermissionTransferReqBO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
@@ -67,6 +71,10 @@ import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.USER_NOT_E
 @Service
 @Validated
 public class CrmClueServiceImpl implements CrmClueService {
+    @org.springframework.beans.factory.annotation.Value("${yudao.packaging-operations.channel:lab}")
+    private String packagingMode = "lab";
+    @org.springframework.beans.factory.annotation.Value("${yudao.packaging-catalog.publication-enabled:false}")
+    private boolean publication;
 
     private static final Pattern TEST_INQUIRY_PREFIX = Pattern.compile(
             "^(?:\\[?TEST\\]?|QA|E2E)(?:[\\s_:\\-]|$)", Pattern.CASE_INSENSITIVE);
@@ -116,8 +124,17 @@ public class CrmClueServiceImpl implements CrmClueService {
     @Transactional(rollbackFor = Exception.class)
     public CrmWebsiteInquiryCreateRespDTO createWebsiteInquiry(CrmWebsiteInquiryCreateReqDTO reqDTO) {
         String externalInquiryId = normalize(reqDTO.getExternalInquiryId());
+        PackagingChannel channel = null;
+        if ("packaging".equals(normalize(reqDTO.getInquirySite()))) {
+            long tenant = cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder.getRequiredTenantId();
+            channel = PackagingChannel.of(packagingMode, tenant, publication);
+            if (!channel.matches(externalInquiryId)) {
+                throw new cn.iocoder.yudao.framework.common.exception.ServiceException(400, "询盘编号与当前站点环境不符");
+            }
+        }
         CrmClueDO existing = clueMapper.selectByExternalInquiryId(externalInquiryId);
         if (existing != null) {
+            checkDestination(existing, reqDTO);
             return new CrmWebsiteInquiryCreateRespDTO(existing.getId(), false);
         }
 
@@ -135,6 +152,7 @@ public class CrmClueServiceImpl implements CrmClueService {
                 .setInquiryMessage(normalizeMultiline(reqDTO.getMessage()))
                 .setCategory(normalize(reqDTO.getCategory()))
                 .setInquiryType(normalize(reqDTO.getInquiryType()))
+                .setInquirySite(normalize(reqDTO.getInquirySite()))
                 .setSourcePage(normalize(reqDTO.getSourcePage()))
                 .setLocale(normalize(reqDTO.getLocale()))
                 .setUtmSource(normalize(reqDTO.getUtmSource()))
@@ -142,7 +160,8 @@ public class CrmClueServiceImpl implements CrmClueService {
                 .setUtmCampaign(normalize(reqDTO.getUtmCampaign()))
                 .setSubmittedAt(reqDTO.getSubmittedAt())
                 .setProcessStatus(CrmInquiryProcessStatusEnum.PENDING.getStatus())
-                .setTestData(looksLikeTestInquiry(companyName, subject, reqDTO.getEmail()))
+                .setTestData(channel != null ? channel.test() : (!normalize(reqDTO.getInquirySite()).isEmpty() && externalInquiryId.matches("DEMO-[A-F0-9]{12}"))
+                        || looksLikeTestInquiry(companyName, subject, reqDTO.getEmail()))
                 .setPriority(CrmInquiryPriorityEnum.NORMAL.getPriority())
                 .setSalesStage(CrmInquirySalesStageEnum.NEW.getStage())
                 .setOwnerUserId(reqDTO.getOwnerUserId())
@@ -160,6 +179,7 @@ public class CrmClueServiceImpl implements CrmClueService {
         } catch (DuplicateKeyException ex) {
             CrmClueDO duplicated = clueMapper.selectByExternalInquiryId(externalInquiryId);
             if (duplicated != null) {
+                checkDestination(duplicated, reqDTO);
                 return new CrmWebsiteInquiryCreateRespDTO(duplicated.getId(), false);
             }
             throw ex;
@@ -182,6 +202,7 @@ public class CrmClueServiceImpl implements CrmClueService {
         Assert.notNull(updateReqVO.getId(), "线索编号不能为空");
         // 1.1 校验线索是否存在
         CrmClueDO oldClue = validateClueExists(updateReqVO.getId());
+        requireLegacyFlow(oldClue);
         // 1.2 校验关联数据
         validateRelationDataExists(updateReqVO);
 
@@ -239,6 +260,7 @@ public class CrmClueServiceImpl implements CrmClueService {
             level = CrmPermissionLevelEnum.WRITE)
     public void updateInquiryProcessStatus(CrmInquiryProcessStatusUpdateReqVO reqVO) {
         CrmClueDO clue = validateClueExists(reqVO.getId());
+        requireLegacyFlow(clue);
         LocalDateTime processedAt = CrmInquiryProcessStatusEnum.isFinished(reqVO.getProcessStatus())
                 ? LocalDateTime.now() : null;
         clueMapper.updateProcessStatus(reqVO.getId(), reqVO.getProcessStatus(),
@@ -262,6 +284,7 @@ public class CrmClueServiceImpl implements CrmClueService {
             level = CrmPermissionLevelEnum.WRITE)
     public void updateInquiryTestData(CrmInquiryTestDataUpdateReqVO reqVO) {
         CrmClueDO clue = validateClueExists(reqVO.getId());
+        requireLegacyFlow(clue);
         clueMapper.updateById(new CrmClueDO().setId(reqVO.getId())
                 .setTestData(Boolean.TRUE.equals(reqVO.getTestData())));
         LogRecordContext.putVariable("clueName", clue.getName());
@@ -275,6 +298,7 @@ public class CrmClueServiceImpl implements CrmClueService {
     public void deleteClue(Long id) {
         // 1. 校验存在
         CrmClueDO clue = validateClueExists(id);
+        requireLegacyFlow(clue);
 
         // 2. 删除
         clueMapper.deleteById(id);
@@ -297,6 +321,7 @@ public class CrmClueServiceImpl implements CrmClueService {
     public void transferClue(CrmClueTransferReqVO reqVO, Long userId) {
         // 1 校验线索是否存在
         CrmClueDO clue = validateClueExists(reqVO.getId());
+        requireLegacyFlow(clue);
 
         // 2.1 数据权限转移
         crmPermissionService.transferPermission(new CrmPermissionTransferReqBO(userId, CrmBizTypeEnum.CRM_CLUE.getType(),
@@ -316,6 +341,7 @@ public class CrmClueServiceImpl implements CrmClueService {
     public CrmClueTransformRespVO transformClue(Long id, Long userId) {
         // 1.1 校验询盘存在
         CrmClueDO clue = validateClueExists(id);
+        requireLegacyFlow(clue);
         // 1.2 已转化时禁止重复操作
         if (Boolean.TRUE.equals(clue.getTransformStatus())) {
             throw exception(CLUE_TRANSFORM_FAIL_ALREADY);
@@ -414,6 +440,12 @@ public class CrmClueServiceImpl implements CrmClueService {
         return new CrmClueTransformRespVO(customerId, contactId, customerCreated, contactCreated);
     }
 
+    private static void requireLegacyFlow(CrmClueDO clue) {
+        if (!normalize(clue.getInquirySite()).isEmpty()) {
+            throw new ServiceException(409, "请在询盘详情的销售处理中操作");
+        }
+    }
+
     private CrmClueDO validateClueExists(Long id) {
         CrmClueDO crmClueDO = clueMapper.selectById(id);
         if (crmClueDO == null) {
@@ -425,7 +457,13 @@ public class CrmClueServiceImpl implements CrmClueService {
     @Override
     @CrmPermission(bizType = CrmBizTypeEnum.CRM_CLUE, bizId = "#id", level = CrmPermissionLevelEnum.READ)
     public CrmClueDO getClue(Long id) {
-        return clueMapper.selectById(id);
+        CrmClueDO clue = clueMapper.selectById(id);
+        if (clue != null && !normalize(clue.getInquirySite()).isEmpty()
+                && !java.util.Objects.equals(clue.getOwnerUserId(), SecurityFrameworkUtils.getLoginUserId())
+                && !CrmPermissionUtils.isCrmAdmin()) {
+            throw exception(CLUE_NOT_EXISTS);
+        }
+        return clue;
     }
 
     @Override
@@ -462,9 +500,19 @@ public class CrmClueServiceImpl implements CrmClueService {
         return clueMapper.selectCountByFollow(userId);
     }
 
+    private static void checkDestination(CrmClueDO clue, CrmWebsiteInquiryCreateReqDTO request) {
+        String key = normalize(request.getInquirySite());
+        if (!normalize(clue.getInquirySite()).equals(key)
+                || (!key.isEmpty() && (!normalize(request.getEmail()).equalsIgnoreCase(clue.getEmail())
+                || !normalize(request.getLocale()).equals(clue.getLocale())
+                || !normalize(request.getInquiryType()).equals(clue.getInquiryType())))) {
+            throw new ServiceException(409, "询盘编号与原站点或客户信息不一致");
+        }
+    }
+
     private static String buildInquiryDisplayName(String companyName, String contactName, String subject) {
         String prefix = companyName.isEmpty() ? contactName : companyName;
-        return limit(prefix + " · " + subject, 128);
+        return limit(prefix.isEmpty() ? subject : prefix + " · " + subject, 128);
     }
 
     private static boolean looksLikeTestInquiry(String companyName, String subject, String email) {
@@ -518,7 +566,7 @@ public class CrmClueServiceImpl implements CrmClueService {
     }
 
     private static String limit(String value, int maxLength) {
-        return value.length() <= maxLength ? value : value.substring(0, maxLength);
+        return value.codePointCount(0, value.length()) <= maxLength ? value : value.substring(0, value.offsetByCodePoints(0, maxLength));
     }
 
 }

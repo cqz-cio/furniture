@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.system.controller.app.inquiry;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
+import cn.iocoder.yudao.module.crm.api.inquiry.CrmWebsiteCaseApi;
 import cn.iocoder.yudao.module.system.controller.app.inquiry.vo.AppWebsiteInquirySiteSubmitReqVO;
 import cn.iocoder.yudao.module.system.service.inquiry.WebsiteInquiryService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -36,6 +37,22 @@ public class AppWebsiteInquirySiteController {
     @Resource
     private WebsiteInquiryService websiteInquiryService;
 
+    @Resource
+    private CrmWebsiteCaseApi caseApi;
+
+    @cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog(enable = false)
+    @PostMapping("/site-exchange")
+    @PermitAll
+    @Operation(summary = "接收追问并读取已发布的回执变更")
+    public CommonResult<CrmWebsiteCaseApi.Result> exchange(
+            @RequestHeader(HEADER_SITE) String siteKey,
+            @RequestHeader(HEADER_SECRET) String secret,
+            @Valid @RequestBody CrmWebsiteCaseApi.Cursor cursor) {
+        websiteInquiryService.authorizeCaseExchange(siteKey, secret);
+        return success(caseApi.exchange(siteKey, cursor));
+    }
+
+    @cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog(requestEnable = false)
     @PostMapping("/site-notify")
     @PermitAll
     @Operation(summary = "将站点官网询盘写入 ERP 询盘中心（独立站点隔离）")

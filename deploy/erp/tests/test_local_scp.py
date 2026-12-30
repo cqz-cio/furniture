@@ -21,6 +21,25 @@ class LocalSCPTests(unittest.TestCase):
         known.write_text('test-only')
         return LocalConnection(key, known, root / 'cache')
 
+    def test_windows_sources_are_reselected_and_verified_for_ssh_and_scp(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            connection = self.connection(Path(tmp))
+            with patch("local_test.os") as platform, patch("local_test.subprocess.run") as route:
+                platform.name = "nt"
+                route.side_effect = [Mock(stdout="192.0.2.8\n"), Mock(stdout="192.0.2.9\n"),
+                                     Mock(stdout="not-an-address")]
+                ssh = connection.route_options()
+                scp = connection.route_options(scp=True)
+                self.assertEqual(ssh[:2], ["-b", "192.0.2.8"])
+                self.assertEqual(scp[:2], ["-o", "BindAddress=192.0.2.9"])
+                self.assertIn("StrictHostKeyChecking=yes", connection.options)
+                for options in [ssh, scp]:
+                    for value in ["ProxyCommand=none", "ProxyJump=none", "ControlPath=none"]:
+                        self.assertIn(value, options)
+                with self.assertRaises(ValueError):
+                    connection.route_options()
+                self.assertEqual(route.call_count, 3)
+
     def test_remote_paths_cannot_escape_or_inject_shell(self):
         self.assertEqual(remote_directory('/var/tmp/oakved-local-scp-abcd1234'), '/var/tmp/oakved-local-scp-abcd1234')
         for path in ('/var/tmp', '/var/tmp/oakved-local-scp-abcd1234/../x', '/tmp/oakved-local-scp-abcd1234',

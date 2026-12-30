@@ -52,6 +52,13 @@ class WebsiteInquiryAccessTest {
         TenantContextHolder.clear();
         assertFalse(access.canAccess(clueType, 5L, write));
     }
+    @Test void managedCasesMustUseTheirOwnAssignmentRules() {
+        mapper.selectById(5L).setInquirySite("packaging");
+        assertTrue(access.isManaged(clueType, 5L));
+        assertFalse(access.canAccess(clueType, 5L, write));
+        assertFalse(access.canAccess(clueType, 5L, read));
+        assertFalse(access.isManaged(CrmBizTypeEnum.CRM_CUSTOMER.getType(), 5L));
+    }
     @Test void existingCrmEditorsKeepTheirNormalPolicy() {
         when(security.hasPermission("crm:clue:update")).thenReturn(true);
         assertFalse(access.isWebsiteOnlyOperator());

@@ -91,6 +91,18 @@ const pages: Record<string, PageDefinition> = {
     description: '检查关键词覆盖、内容质量和搜索优化建议。',
     recordLabel: '分析结果'
   },
+  '/crm/packaging-operations': {
+    moduleLabel: '询盘中心',
+    kind: 'analytics',
+    description: '核对包装站的访问、询盘、报价、成交和资料审核。',
+    recordLabel: '询盘'
+  },
+  '/crm/packaging': {
+    moduleLabel: '询盘中心',
+    kind: 'list',
+    description: '统一维护包装货品的中英文规格、分类和配件适配关系。',
+    recordLabel: '商品'
+  },
   '/crm/clue': {
     moduleLabel: '询盘中心',
     kind: 'list',

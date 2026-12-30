@@ -1,5 +1,6 @@
 <script lang="tsx">
 import { computed, defineComponent, unref } from 'vue'
+import { RouterView, useRoute } from 'vue-router'
 import { useAppStore } from '@/store/modules/app'
 import { Backtop } from '@/components/Backtop'
 import { Setting } from '@/layout/components/Setting'
@@ -48,7 +49,9 @@ const renderLayout = () => {
 export default defineComponent({
   name: 'Layout',
   setup() {
-    return () => (
+    const route = useRoute()
+    // The packaging workspace has its own navigation and return link to the CRM.
+    return () => route.path === '/crm/packaging-operations' ? <RouterView /> : (
       <section
         class={[prefixCls, `${prefixCls}__${layout.value}`, 'erp-shell w-[100%] h-[100%] relative']}
       >

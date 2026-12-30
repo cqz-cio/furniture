@@ -6,6 +6,7 @@ CREATE TABLE crm_clue (
     name VARCHAR(255), contact_name VARCHAR(100), company_name VARCHAR(200),
     country_code VARCHAR(16), inquiry_subject VARCHAR(200), inquiry_message VARCHAR(4000),
     category VARCHAR(60) NOT NULL DEFAULT '', inquiry_type VARCHAR(16) NOT NULL DEFAULT '',
+    inquiry_site VARCHAR(32) NOT NULL DEFAULT '',
     source_page VARCHAR(500), locale VARCHAR(20), utm_source VARCHAR(100),
     utm_medium VARCHAR(100), utm_campaign VARCHAR(100), submitted_at TIMESTAMP,
     process_status INT, processed_at TIMESTAMP, test_data BOOLEAN,

@@ -52,6 +52,13 @@ import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUti
 @Slf4j
 public class AuthController {
 
+    @org.springframework.beans.factory.annotation.Value("${yudao.packaging-catalog.enabled:false}")
+    private boolean packagingEnabled;
+    @org.springframework.beans.factory.annotation.Value("${yudao.packaging-catalog.tenant-id:0}")
+    private long packagingTenant;
+    @org.springframework.beans.factory.annotation.Value("${yudao.packaging-operations.enabled:false}")
+    private boolean packagingOperationsEnabled;
+
     @Resource
     private AdminAuthService authService;
     @Resource
@@ -147,6 +154,15 @@ public class AuthController {
         }
         Set<String> paths = new LinkedHashSet<>(furnitureNavigationCatalog.getMenuPaths(
                 tenant.getBusinessMode(), canQueryWebsitePages, canQueryWebsiteMedia, canQueryWebsiteOperations));
+        // The packaging site opts in independently of the shared B2B / B2C navigation presets.
+        if (packagingEnabled && tenantId == packagingTenant && permissions.contains("erp:packaging:query")) {
+            paths.add("/crm");
+            paths.add("/crm/packaging");
+            // The sales dashboard enforces CRM rights separately from the shared catalogue workspace.
+            if (packagingOperationsEnabled && permissions.contains("erp:packaging:operations")) {
+                paths.add("/crm/packaging-operations");
+            }
+        }
         // Tenant administrators can manage the accounts/roles their package already grants.
         // This does not grant tenant administration, global menus or other system settings.
         for (String resource : List.of("user", "role")) {

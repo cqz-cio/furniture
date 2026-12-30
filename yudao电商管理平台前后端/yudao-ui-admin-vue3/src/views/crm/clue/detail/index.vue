@@ -12,76 +12,83 @@
       @secondary="close"
     />
     <template v-else-if="loadState === 'ready'">
-      <ClueDetailsHeader :clue="clue" :loading="loading">
-        <el-button v-hasPermi="['crm:clue:update']" @click="openForm">编辑询盘</el-button>
-        <el-button
-          v-if="clue.processStatus === InquiryProcessStatus.PENDING"
-          v-hasPermi="['crm:clue:update', 'crm:clue:triage']"
-          type="primary"
-          @click="updateStatus(InquiryProcessStatus.PROCESSING)"
-        >
-          开始处理
-        </el-button>
-        <el-button
-          v-if="!clue.transformStatus && clue.processStatus !== InquiryProcessStatus.INVALID"
-          v-hasPermi="['crm:clue:update']"
-          :type="clue.companyName ? 'success' : 'warning'"
-          @click="clue.companyName ? transformInquiry() : openForm()"
-        >
-          {{ clue.companyName ? '生成客户档案' : '补充公司信息' }}
-        </el-button>
-        <el-button v-if="clue.transformStatus" disabled type="success">已生成客户档案</el-button>
-        <el-dropdown
-          v-if="showMoreActions"
-          v-hasPermi="['crm:clue:update', 'crm:clue:triage']"
-          class="ml-12px"
-          @command="updateStatus"
-        >
-          <el-button>更多处理<Icon icon="ep:arrow-down" /></el-button>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item :command="InquiryProcessStatus.PROCESSED">
-                标记已处理
-              </el-dropdown-item>
-              <el-dropdown-item :command="InquiryProcessStatus.INVALID" divided>
-                标记无效
-              </el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-      </ClueDetailsHeader>
+      <WebsiteCasePanel v-if="clue.inquirySite" :key="clue.id" :clue="clue" @back="close" />
+      <template v-else>
+        <ClueDetailsHeader :clue="clue" :loading="loading">
+          <el-button v-hasPermi="['crm:clue:update']" @click="openForm">编辑询盘</el-button>
+          <el-button
+            v-if="clue.processStatus === InquiryProcessStatus.PENDING"
+            v-hasPermi="['crm:clue:update', 'crm:clue:triage']"
+            type="primary"
+            @click="updateStatus(InquiryProcessStatus.PROCESSING)"
+          >
+            开始处理
+          </el-button>
+          <el-button
+            v-if="!clue.transformStatus && clue.processStatus !== InquiryProcessStatus.INVALID"
+            v-hasPermi="['crm:clue:update']"
+            :type="clue.companyName ? 'success' : 'warning'"
+            @click="clue.companyName ? transformInquiry() : openForm()"
+          >
+            {{ clue.companyName ? '生成客户档案' : '补充公司信息' }}
+          </el-button>
+          <el-button v-if="clue.transformStatus" disabled type="success">已生成客户档案</el-button>
+          <el-dropdown
+            v-if="showMoreActions"
+            v-hasPermi="['crm:clue:update', 'crm:clue:triage']"
+            class="ml-12px"
+            @command="updateStatus"
+          >
+            <el-button>更多处理<Icon icon="ep:arrow-down" /></el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item :command="InquiryProcessStatus.PROCESSED">
+                  标记已处理
+                </el-dropdown-item>
+                <el-dropdown-item :command="InquiryProcessStatus.INVALID" divided>
+                  标记无效
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </ClueDetailsHeader>
 
-      <el-tabs>
-        <el-tab-pane label="询盘信息">
-          <ClueDetailsInfo :clue="clue" />
-          <InquiryMailDeliveryPanel
-            v-if="clueId && clue.externalInquiryId"
-            :inquiry-id="clueId"
-            @configure="openMailSettings"
-          />
-        </el-tab-pane>
-        <el-tab-pane v-if="canFollowUp" label="跟进记录" lazy>
-          <FollowUpRecord :biz-type="BizTypeEnum.CRM_CLUE" :biz-id="clueId" :allow-delete="false" />
-        </el-tab-pane>
-        <el-tab-pane label="操作日志">
-          <div v-if="logLoadError" class="clue-log-error">
-            <el-alert
-              :closable="false"
-              description="询盘主体数据不受影响，可以稍后单独重试日志。"
-              show-icon
-              title="操作日志暂时无法读取"
-              type="warning"
+        <el-tabs>
+          <el-tab-pane label="询盘信息">
+            <ClueDetailsInfo :clue="clue" />
+            <InquiryMailDeliveryPanel
+              v-if="clueId && clue.externalInquiryId"
+              :inquiry-id="clueId"
+              @configure="openMailSettings"
             />
-            <el-button class="mt-12px" size="small" @click="getOperateLogs">
-              重新加载日志
-            </el-button>
-          </div>
-          <OperateLogV2 v-else :log-list="logList" />
-        </el-tab-pane>
-      </el-tabs>
+          </el-tab-pane>
+          <el-tab-pane v-if="canFollowUp" label="跟进记录" lazy>
+            <FollowUpRecord
+              :biz-type="BizTypeEnum.CRM_CLUE"
+              :biz-id="clueId"
+              :allow-delete="false"
+            />
+          </el-tab-pane>
+          <el-tab-pane label="操作日志">
+            <div v-if="logLoadError" class="clue-log-error">
+              <el-alert
+                :closable="false"
+                description="询盘主体数据不受影响，可以稍后单独重试日志。"
+                show-icon
+                title="操作日志暂时无法读取"
+                type="warning"
+              />
+              <el-button class="mt-12px" size="small" @click="getOperateLogs">
+                重新加载日志
+              </el-button>
+            </div>
+            <OperateLogV2 v-else :log-list="logList" />
+          </el-tab-pane>
+        </el-tabs>
 
-      <ClueForm ref="formRef" @success="getClue" />
-      <WebsiteInquiryMailSettings ref="mailSettingsRef" />
+        <ClueForm ref="formRef" @success="getClue" />
+        <WebsiteInquiryMailSettings ref="mailSettingsRef" />
+      </template>
     </template>
   </div>
 </template>
@@ -93,6 +100,7 @@ import { InquiryProcessStatus } from '@/api/crm/clue'
 import ClueForm from '@/views/crm/clue/ClueForm.vue'
 import ClueDetailsHeader from './ClueDetailsHeader.vue'
 import ClueDetailsInfo from './ClueDetailsInfo.vue'
+import WebsiteCasePanel from './WebsiteCasePanel.vue'
 import InquiryMailDeliveryPanel from './InquiryMailDeliveryPanel.vue'
 import WebsiteInquiryMailSettings from '../WebsiteInquiryMailSettings.vue'
 import type { OperateLogVO } from '@/api/system/operatelog'
@@ -149,7 +157,7 @@ const getClue = async () => {
     }
     clue.value = result
     loadState.value = 'ready'
-    await getOperateLogs()
+    if (!result.inquirySite) await getOperateLogs()
   } catch {
     clue.value = {} as ClueApi.ClueVO
     logList.value = []

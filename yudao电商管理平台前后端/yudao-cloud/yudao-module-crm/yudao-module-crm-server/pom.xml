@@ -23,6 +23,12 @@
             <artifactId>yudao-spring-boot-starter-env</artifactId>
         </dependency>
 
+        <!-- Uses the same mail provider as the system module. Local reminders pin the SMTP endpoint. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
         <!-- 依赖服务 -->
         <dependency>
             <groupId>cn.iocoder.cloud</groupId>

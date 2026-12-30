@@ -17,6 +17,8 @@ import static org.mockito.Mockito.when;
 
 class ErpProductServiceImplValidationTest extends BaseMockitoUnitTest {
 
+    @Mock
+    private cn.iocoder.yudao.module.erp.service.packaging.PackagingMasterGuard packagingMasterGuard;
     @InjectMocks
     private ErpProductServiceImpl service;
     @Mock

@@ -58,6 +58,10 @@ class OakvedFlywayIntegrationTest {
             assertTrue(scalar(dataSource, "SELECT COUNT(*) FROM system_users") > 0);
             assertTrue(freshFlyway.validateWithResult().validationSuccessful);
             assertTripeerCmsGrants(dataSource);
+            assertEquals(2, scalar(dataSource, "SELECT COUNT(*) FROM information_schema.tables"
+                    + " WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'"
+                    + " AND table_name IN ('erp_packaging_image','erp_packaging_image_event')"),
+                    "A blank schema must include the private packaging image library and its audit history");
 
             int usersBeforeAdoption = scalar(dataSource, "SELECT COUNT(*) FROM system_users");
             List<OakvedLegacyMigrationAdoptionPlan.MigrationDescriptor> baselineLedger;

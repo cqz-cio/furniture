@@ -33,4 +33,6 @@ public interface WebsiteInquiryService {
     Long siteNotifyInquiry(String siteKey, String sharedSecret,
                            @Valid AppWebsiteInquirySiteSubmitReqVO reqVO);
 
+    /** Verify the site secret, tenant and explicit workspace enablement. */
+    void authorizeCaseExchange(String siteKey, String sharedSecret);
 }

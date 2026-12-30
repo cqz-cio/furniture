@@ -2,6 +2,7 @@
 import argparse
 import base64
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -58,8 +59,20 @@ class LocalConnection:
                         "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2"]
         self.target = PROFILE["user"] + "@" + PROFILE["host"]
 
+    def route_options(self, scp=False):
+        if os.name != "nt":
+            return []
+        # A VPN default route may have changed between the receipt, upload and deploy steps.
+        script = Path(__file__).with_name("physical_route.ps1")
+        result = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy",
+                                 "Bypass", "-File", str(script), "-ServerAddress", PROFILE["host"]],
+                                check=True, capture_output=True, timeout=20, text=True)
+        address = str(ipaddress.IPv4Address(result.stdout.strip()))
+        bind = ["-o", "BindAddress=" + address] if scp else ["-b", address]
+        return [*bind, "-o", "ProxyCommand=none", "-o", "ProxyJump=none", "-o", "ControlPath=none"]
+
     def command(self, remote):
-        return [tool("ssh"), "-T", *self.options, "-p", "22", self.target, remote]
+        return [tool("ssh"), "-T", *self.options, *self.route_options(), "-p", "22", self.target, remote]
 
     def receipt(self, release, directory, request):
         modules = {n: base64.b64encode((HERE / (n + ".py")).read_bytes()).decode()
@@ -92,7 +105,7 @@ class LocalConnection:
 
     def transfer(self, archive, remote, size, release, directory):
         remote_directory(remote)
-        command = [tool("scp"), "-B", *self.options, "-P", "22", str(archive), self.target + ":" + remote + "/images.oci.tar"]
+        command = [tool("scp"), "-B", *self.options, *self.route_options(scp=True), "-P", "22", str(archive), self.target + ":" + remote + "/images.oci.tar"]
         start = changed = last_probe = time.monotonic()
         previous = 0
         # An 800 MB archive needs ~19 min at the measured local SSH rate; allow 30 min.

@@ -33,6 +33,13 @@ def main():
     checksum = hashlib.sha256()
     migrations = sorted(args.migrations.glob('V[0-9][0-9][0-9]__*.sql'))
     require(migrations, 'Missing source migrations')
+    # A source-only omission can otherwise make both the JAR and the derived hash agree.
+    versions = [int(p.name[1:4]) for p in migrations]
+    require(versions == list(range(1, versions[-1] + 1)), 'Duplicate or missing database version')
+    require('V065__packaging_images.sql' in {p.name for p in migrations},
+            'Missing V065 packaging image tables in the deployment sources')
+    require('V066__packaging_issues.sql' in {p.name for p in migrations},
+            'Missing V066 packaging operations queue in the deployment sources')
     for path in migrations:
         checksum.update(path.name.encode() + b'\0' + path.read_bytes().replace(b'\r\n', b'\n'))
     release = {'database_version': int(migrations[-1].name[1:4]), 'migrations_hash': checksum.hexdigest()}

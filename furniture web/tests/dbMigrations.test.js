@@ -20,6 +20,21 @@ describe("database migration readiness", () => {
     expect(checks.map((check) => check.version)).toEqual(expectedVersions);
   });
 
+  it("rejects a contiguous catalog that omits the packaging media migration", () => {
+    const beforeImages = buildMigrationChecks().filter(({ version }) => version <= 64);
+    const result = verifyDbMigrations(beforeImages);
+
+    expect(result.ok).toBe(false);
+    expect(result.errors).toContain("Missing required packaging migration: V065__packaging_images.sql");
+  });
+
+  it("requires the operational queue even when all V001 through V065 files are present", () => {
+    const beforeIssues = buildMigrationChecks().filter(({ version }) => version <= 65);
+    const result = verifyDbMigrations(beforeIssues);
+    expect(result.ok).toBe(false);
+    expect(result.errors).toContain("Missing required packaging migration: V066__packaging_issues.sql");
+  });
+
   it("verifies migrations, baseline, runner, reset and compose wiring", () => {
     const result = verifyDbMigrations();
 

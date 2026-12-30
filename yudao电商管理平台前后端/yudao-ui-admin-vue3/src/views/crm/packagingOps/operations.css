@@ -1,0 +1,969 @@
+#packaging-operations .po-app {
+  --po-bg: light-dark(#f4f7fb, #101924);
+  --po-surface: light-dark(#fff, #192535);
+  --po-fg: light-dark(#152743, #ecf0fb);
+  --po-label: light-dark(#546780, #afc2d9);
+  --po-line: light-dark(#dde5ef, #344558);
+  --po-dim: light-dark(#f7f9fc, #212e40);
+  --po-accent: light-dark(#1765cb, #84bcff);
+  --po-bluebg: light-dark(#ebf3ff, #223e5f);
+  --po-brand: light-dark(#176bdb, #185eb7);
+  --po-ok: light-dark(#08795c, #5be4ba);
+  --po-teal: light-dark(#15977f, #55d7b1);
+  --po-greenbg: light-dark(#e7f7f1, #103e36);
+  --po-warn: light-dark(#996112, #f7be71);
+  --po-amberbg: light-dark(#fff4df, #462f16);
+  --po-bad: light-dark(#bf3f35, #ff9587);
+  --po-violet: light-dark(#7760ce, #ab97fe);
+  --po-pane: light-dark(#081e33, #091527);
+  --po-side: light-dark(#d7e6f8, #c9d8ef);
+  --po-side2: light-dark(#9ab3ce, #9aafca);
+  --po-white: light-dark(#fff, #fff);
+  --po-rad: 10px;
+  --po-space: 16px;
+  color: var(--po-fg);
+  background: var(--po-bg);
+  font:
+    13px/1.55 'Segoe UI',
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  border-radius: 0;
+  overflow: clip;
+  container: packops / inline-size;
+  border: 0;
+  text-align: left;
+  isolation: isolate;
+}
+#packaging-operations .po-app * {
+  box-sizing: border-box;
+}
+#packaging-operations .po-app :is(h1, h2, h3, p, figure, dl, dt, dd, ul) {
+  margin: 0;
+  padding: 0;
+  letter-spacing: normal;
+  color: inherit;
+}
+#packaging-operations .po-app :is(button, select, input) {
+  appearance: auto;
+  min-width: 0;
+  max-width: 100%;
+  color: inherit;
+  font: inherit;
+  line-height: 1.5;
+  box-shadow: none;
+}
+#packaging-operations .po-app button {
+  margin: 0;
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--po-fg);
+  background: var(--po-surface);
+  border: 1px solid var(--po-line);
+  border-radius: 7px;
+  padding: 6px 11px;
+  white-space: normal;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+#packaging-operations .po-app button:disabled {
+  opacity: 0.6;
+}
+#packaging-operations .po-app button:not(:disabled):hover {
+  color: var(--po-accent);
+  background: var(--po-bluebg);
+}
+#packaging-operations .po-app button.po-primary {
+  background: var(--po-brand);
+  border-color: var(--po-brand);
+  color: var(--po-white);
+}
+#packaging-operations .po-app button.po-primary:not(:disabled):hover {
+  background: light-dark(#1457af, #1d6ed8);
+  color: var(--po-white);
+}
+#packaging-operations .po-app button.po-link {
+  background: transparent;
+  border: 0;
+  color: var(--po-accent);
+  padding: 3px 5px;
+  font-weight: 500;
+}
+#packaging-operations .po-app :is(select, input) {
+  border: 1px solid var(--po-line);
+  border-radius: 7px;
+  background: var(--po-surface);
+  padding: 6px 10px;
+  min-height: 34px;
+}
+#packaging-operations .po-app h1 {
+  font-size: 21px;
+  line-height: 1.3;
+  font-weight: 680;
+}
+#packaging-operations .po-app h2 {
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 650;
+}
+#packaging-operations .po-app h3 {
+  font-size: 14px;
+  font-weight: 630;
+}
+#packaging-operations .po-app :is(small, .po-sub) {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--po-label);
+}
+#packaging-operations .po-app .po-sub {
+  color: var(--po-label);
+}
+#packaging-operations .po-app small {
+  display: block;
+}
+#packaging-operations .po-app svg {
+  display: block;
+  flex-shrink: 0;
+}
+#packaging-operations .po-frame {
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr);
+  min-height: 100dvh;
+}
+#packaging-operations .po-sidebar {
+  background: var(--po-pane);
+  color: var(--po-side);
+  padding: 0 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+#packaging-operations .po-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--po-white);
+  font-size: 15px;
+  font-weight: 670;
+  letter-spacing: -0.42px;
+  height: 57px;
+  border-bottom: 1px solid #99bfdf22;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+#packaging-operations .po-sidecaption {
+  color: var(--po-side2);
+  margin: 2px 12px 6px;
+  font-size: 12px;
+}
+#packaging-operations .po-app .po-sidebar button {
+  display: flex;
+  justify-content: flex-start;
+  gap: 11px;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  min-height: 42px;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 7px;
+}
+#packaging-operations .po-app .po-sidebar button:hover {
+  background: #ffffff15;
+  color: var(--po-white);
+}
+#packaging-operations .po-app .po-sidebar button[aria-current] {
+  background: var(--po-brand);
+  color: var(--po-white);
+  font-weight: 600;
+}
+#packaging-operations .po-end {
+  padding: 12px;
+  margin-top: auto;
+  border-top: 1px solid #99bfdf22;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--po-side2);
+  font-size: 12px;
+}
+#packaging-operations .po-flow {
+  min-width: 0;
+}
+#packaging-operations .po-flex,
+#packaging-operations .po-bar,
+#packaging-operations .po-heading,
+#packaging-operations .po-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+#packaging-operations :is(.po-bar, .po-heading, .po-line) {
+  justify-content: space-between;
+}
+#packaging-operations .po-bar {
+  padding: 9px 20px;
+  min-height: 57px;
+  border-bottom: 1px solid var(--po-line);
+  background: var(--po-surface);
+}
+#packaging-operations .po-heading {
+  gap: 10px;
+  padding: 1px 0 2px;
+}
+#packaging-operations .po-content {
+  padding: var(--po-space);
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+#packaging-operations .po-section {
+  border-radius: var(--po-rad);
+  border: 1px solid var(--po-line);
+  background: var(--po-surface);
+  padding: var(--po-space);
+  min-width: 0;
+}
+#packaging-operations .po-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#packaging-operations .po-columns {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1.45fr) minmax(260px, 1fr);
+}
+#packaging-operations .po-stack {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+#packaging-operations .po-spread {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+#packaging-operations .po-app .po-logo svg {
+  color: #87bdff;
+}
+#packaging-operations .po-app .po-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  background: var(--po-dim);
+  color: var(--po-label);
+  padding: 3px 7px;
+  border-radius: 5px;
+  max-width: 100%;
+  gap: 4px;
+}
+#packaging-operations .po-app .po-chip.blue {
+  color: var(--po-accent);
+  background: var(--po-bluebg);
+}
+#packaging-operations .po-app .po-chip.amber {
+  color: var(--po-warn);
+  background: var(--po-amberbg);
+}
+#packaging-operations .po-app .po-chip.teal {
+  color: var(--po-ok);
+  background: var(--po-greenbg);
+}
+#packaging-operations .po-app .po-chip.red {
+  color: var(--po-bad);
+  background: color-mix(in srgb, var(--po-bad) 10%, var(--po-surface));
+}
+#packaging-operations .po-tabs {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  border: 1px solid var(--po-line);
+  border-radius: 8px;
+  background: var(--po-dim);
+  padding: 3px;
+  gap: 2px;
+}
+#packaging-operations .po-app .po-tabs button {
+  padding: 4px 9px;
+  font-size: 12px;
+  min-height: 28px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--po-label);
+  border-radius: 5px;
+}
+#packaging-operations .po-app .po-tabs button[aria-pressed='true'] {
+  background: var(--po-surface);
+  border: 1px solid var(--po-line);
+  color: var(--po-accent);
+  font-weight: 600;
+  box-shadow: 0 1px 2px #0024440c;
+}
+#packaging-operations .po-kpi {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  min-width: 0;
+}
+#packaging-operations .po-kpi .po-spread {
+  font-weight: 550;
+  line-height: 1.35;
+}
+#packaging-operations .po-symbol {
+  width: 29px;
+  height: 29px;
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  color: var(--po-accent);
+  background: var(--po-bluebg);
+  border-radius: 8px;
+}
+#packaging-operations .po-symbol.green {
+  background: var(--po-greenbg);
+  color: var(--po-ok);
+}
+#packaging-operations .po-symbol.violet {
+  background: color-mix(in srgb, var(--po-violet) 12%, var(--po-surface));
+  color: var(--po-violet);
+}
+#packaging-operations .po-symbol.amber {
+  background: var(--po-amberbg);
+  color: var(--po-warn);
+}
+#packaging-operations .po-kpi strong {
+  font-size: clamp(21px, 2.75cqw, 28px);
+  line-height: 1.12;
+  font-weight: 675;
+  letter-spacing: -0.4px;
+  overflow-wrap: anywhere;
+}
+#packaging-operations .po-kpi em {
+  font:
+    500 12px/1.2 'Segoe UI',
+    sans-serif;
+  letter-spacing: 0.01em;
+  padding-left: 4px;
+}
+#packaging-operations .po-rule {
+  height: 1px;
+  background: var(--po-line);
+}
+#packaging-operations .po-line + .po-rule {
+  margin: 12px 0;
+}
+#packaging-operations .po-hint {
+  font-size: 12px;
+  line-height: 1.65;
+  background: var(--po-bluebg);
+  color: var(--po-fg);
+  border-radius: 8px;
+  padding: 11px 13px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+#packaging-operations .po-hint svg {
+  color: var(--po-accent);
+  margin-top: 2px;
+}
+#packaging-operations .po-hint.good {
+  background: var(--po-greenbg);
+  color: var(--po-ok);
+}
+#packaging-operations .po-hint.good svg {
+  color: inherit;
+}
+#packaging-operations .po-strip {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 10px 0 0;
+  font-size: 12px;
+}
+#packaging-operations .po-app .po-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  margin: 12px 0 0;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#packaging-operations .po-table :is(td, th) {
+  font-size: 13px;
+  border: 0;
+  border-bottom: 1px solid var(--po-line);
+  padding: 10px 9px;
+  vertical-align: middle;
+  text-align: left;
+  white-space: normal;
+}
+#packaging-operations .po-table th {
+  background: var(--po-dim);
+  font-weight: 550;
+  font-size: 12px;
+  color: var(--po-label);
+}
+#packaging-operations .po-table tr:last-child td {
+  border-bottom: 0;
+}
+#packaging-operations .po-table .po-right {
+  text-align: right;
+}
+#packaging-operations .po-table tr.po-selected {
+  background: var(--po-bluebg);
+}
+#packaging-operations .po-table tr:hover {
+  background: var(--po-dim);
+}
+#packaging-operations .po-app .po-table button.po-link {
+  margin: 0;
+  padding: 2px;
+  text-align: left;
+}
+#packaging-operations .po-mini {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+#packaging-operations .po-photo {
+  width: 50px;
+  height: 41px;
+  object-fit: contain;
+  background: var(--po-white);
+  border-radius: 7px;
+  border: 1px solid var(--po-line);
+  padding: 3px;
+  flex-shrink: 0;
+}
+#packaging-operations .po-mini b {
+  font-weight: 565;
+}
+#packaging-operations .po-app .po-primarytext {
+  color: var(--po-accent);
+}
+#packaging-operations .po-app .po-tabrow {
+  display: flex;
+  gap: 20px;
+  border-bottom: 1px solid var(--po-line);
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+#packaging-operations .po-app .po-tabrow button {
+  font-size: 13px;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--po-label);
+  padding: 4px 0 10px;
+  min-height: 36px;
+}
+#packaging-operations .po-app .po-tabrow button[aria-pressed='true'] {
+  font-weight: 650;
+  border-bottom-color: var(--po-accent);
+  color: var(--po-accent);
+}
+#packaging-operations .po-dataset {
+  color: var(--po-label);
+  font-size: 12px;
+}
+#packaging-operations .po-track {
+  height: 6px;
+  background: var(--po-dim);
+  border-radius: 5px;
+  overflow: hidden;
+  display: block;
+}
+#packaging-operations .po-track i {
+  height: 100%;
+  display: block;
+  border-radius: 5px;
+}
+#packaging-operations .po-app .po-rank {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px 15px;
+  width: 100%;
+  border: none;
+  padding: 8px 0;
+  font-size: 13px;
+  text-align: left;
+  line-height: 1.4;
+}
+#packaging-operations .po-rank .po-track {
+  grid-column: 1/-1;
+}
+#packaging-operations .po-ranks {
+  display: grid;
+  gap: 2px;
+  margin-top: 6px;
+}
+#packaging-operations .po-chart {
+  display: block;
+  width: 100%;
+  height: 185px;
+  position: relative;
+  margin-top: 9px;
+  min-width: 0;
+}
+#packaging-operations .po-chart svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+#packaging-operations .po-axis {
+  font-size: 11px;
+  fill: var(--po-label);
+}
+#packaging-operations .po-chart .po-hot {
+  fill: transparent;
+}
+#packaging-operations .po-chart .po-dotlabel {
+  opacity: 0;
+  pointer-events: none;
+}
+#packaging-operations .po-chart g:hover > .po-dotlabel {
+  opacity: 1;
+}
+#packaging-operations .po-textline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#packaging-operations .po-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--po-teal);
+  flex-shrink: 0;
+}
+#packaging-operations .po-app .po-tag {
+  display: inline-grid;
+  white-space: nowrap;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0 6px;
+  place-items: center;
+  background: var(--po-bluebg);
+  color: var(--po-accent);
+  border-radius: 7px;
+  font:
+    600 13px/1.4 'Segoe UI',
+    sans-serif;
+}
+#packaging-operations .po-task {
+  padding: 14px 0;
+  display: grid;
+  grid-template-columns: min-content minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  border-bottom: 1px solid var(--po-line);
+}
+#packaging-operations .po-task:last-child {
+  border: 0;
+  padding-bottom: 0;
+}
+#packaging-operations .po-task b {
+  font-weight: 580;
+}
+#packaging-operations .po-app .po-task small {
+  margin-top: 4px;
+}
+#packaging-operations .po-app .po-property {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(80px, 0.65fr) minmax(0, 1.5fr);
+  font-size: 13px;
+}
+#packaging-operations .po-property dt {
+  color: var(--po-label);
+}
+#packaging-operations .po-property dd {
+  overflow-wrap: anywhere;
+}
+#packaging-operations .po-app .po-note {
+  margin-top: 9px;
+  color: var(--po-label);
+  font-size: 12px;
+}
+#packaging-operations .po-app .po-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+#packaging-operations .po-app .po-flatter {
+  padding: 11px 13px;
+  background: var(--po-dim);
+  border-radius: 7px;
+}
+#packaging-operations .po-app .po-preview {
+  padding: 14px;
+  border: 1px solid var(--po-line);
+  width: 100%;
+  height: 177px;
+  object-fit: contain;
+  background: var(--po-white);
+  border-radius: 8px;
+}
+#packaging-operations .po-app .po-pdf {
+  border: 1px solid var(--po-line);
+  border-radius: 7px;
+  padding: 18px;
+  background: var(--po-surface);
+}
+#packaging-operations .po-app .po-pdf h2 {
+  margin: 18px 0 8px;
+  font-size: 17px;
+}
+#packaging-operations .po-app .po-blank {
+  padding: 20px 4px;
+  text-align: center;
+  color: var(--po-label);
+}
+@container packops (max-width:920px) {
+  #packaging-operations .po-frame {
+    grid-template-columns: 134px minmax(0, 1fr);
+  }
+  #packaging-operations .po-logo {
+    font-size: 14px;
+  }
+  #packaging-operations .po-content {
+    padding: 12px;
+    gap: 12px;
+  }
+  #packaging-operations .po-section {
+    padding: 12px;
+  }
+  #packaging-operations .po-table :is(td, th) {
+    padding: 10px 6px;
+  }
+  #packaging-operations .po-grid {
+    gap: 8px;
+  }
+}
+@container packops (max-width:815px) {
+  #packaging-operations .po-frame {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #packaging-operations .po-sidebar {
+    flex-flow: row wrap;
+    align-items: center;
+    padding: 9px 12px;
+    gap: 4px;
+  }
+  #packaging-operations .po-app .po-sidebar button {
+    width: auto;
+    min-height: 36px;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  #packaging-operations .po-logo {
+    margin: 0 auto 0 0;
+    border: 0;
+    height: 32px;
+  }
+  #packaging-operations :is(.po-sidecaption, .po-end) {
+    display: none;
+  }
+  #packaging-operations .po-bar {
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+}
+@container packops (max-width:650px) {
+  #packaging-operations .po-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #packaging-operations .po-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #packaging-operations .po-sidebar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 8px;
+  }
+  #packaging-operations .po-app .po-sidebar button {
+    padding: 6px 2px;
+    justify-content: center;
+  }
+  #packaging-operations .po-app .po-sidebar button svg {
+    display: none;
+  }
+  #packaging-operations .po-logo {
+    grid-column: 1/-1;
+    padding-left: 7px;
+  }
+  #packaging-operations .po-table :is(thead, .po-caption) {
+    display: none;
+  }
+  #packaging-operations .po-table,
+  #packaging-operations .po-table tbody {
+    display: block;
+  }
+  #packaging-operations .po-table tr {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px 14px;
+    border-top: 1px solid var(--po-line);
+    padding: 10px 0;
+  }
+  #packaging-operations .po-table tr td {
+    border: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 2px;
+    max-width: 100%;
+    text-align: left;
+  }
+  #packaging-operations .po-table tr td:not(:first-child):not(:last-child)::before {
+    content: attr(data-name);
+    font-size: 12px;
+    color: var(--po-label);
+  }
+  #packaging-operations .po-table tr td:first-child {
+    flex: 1 0 100%;
+    min-height: 26px;
+    font-weight: 550;
+  }
+  #packaging-operations .po-table tr td:last-child {
+    margin-left: auto;
+  }
+  #packaging-operations .po-app .po-tabrow {
+    gap: 8px 14px;
+  }
+  #packaging-operations .po-bar .po-flex:first-child {
+    display: none;
+  }
+  #packaging-operations .po-app .po-task {
+    grid-template-columns: min-content minmax(0, 1fr);
+  }
+  #packaging-operations .po-task > button {
+    grid-column: 2;
+    justify-self: start;
+  }
+  #packaging-operations .po-app .po-kpi strong {
+    font-size: 23px;
+  }
+  #packaging-operations .po-app h1 {
+    font-size: 19px;
+  }
+  #packaging-operations .po-bar .po-tabs {
+    margin-left: auto;
+  }
+}
+@container packops (max-width:370px) {
+  #packaging-operations .po-content {
+    padding: 9px;
+  }
+  #packaging-operations .po-bar {
+    padding: 7px;
+  }
+  #packaging-operations .po-app .po-kpi {
+    padding: 10px;
+  }
+  #packaging-operations .po-app .po-kpi strong {
+    font-size: 20px;
+  }
+  #packaging-operations .po-app .po-tabs button {
+    padding: 5px 8px;
+  }
+  #packaging-operations .po-app .po-sidebar button {
+    font-size: 12px;
+  }
+}
+@media (pointer: coarse) {
+  #packaging-operations .po-app .po-frame :is(button, select, input) {
+    min-height: 44px;
+  }
+  #packaging-operations .po-app .po-frame :is(select, input) {
+    font-size: 16px;
+  }
+}
+#packaging-operations .po-app .po-flash:empty {
+  display: none;
+}
+#packaging-operations .po-app .po-content > div > .po-tabrow {
+  margin-bottom: 0;
+}
+#packaging-operations .po-app .po-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+#packaging-operations .po-app .po-pdf .po-rule {
+  margin: 16px 0;
+}
+#packaging-operations .po-app .po-heading small {
+  margin-top: 4px;
+}
+#packaging-operations .po-app .po-rank {
+  background: transparent;
+}
+#packaging-operations .po-app .po-frame {
+  min-height: 100dvh;
+}
+#packaging-operations .po-app .po-heading .po-tabs {
+  flex-shrink: 0;
+}
+@container packops (max-width:920px) {
+  #packaging-operations .po-app :is(.po-section, .po-content) {
+    padding: min(var(--po-space), 12px);
+  }
+}
+@container packops (max-width:650px) {
+  #packaging-operations .po-app .po-frame {
+    min-height: 100dvh;
+  }
+  #packaging-operations .po-app .po-table tr td:first-child {
+    text-align: left;
+  }
+}
+#packaging-operations .po-app button.po-kpi {
+  display: grid;
+  justify-content: stretch;
+  border-radius: var(--po-rad);
+  padding: var(--po-space);
+  text-align: left;
+  gap: 7px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#packaging-operations .po-app button.po-kpi:hover {
+  border-color: var(--po-accent);
+  background: var(--po-surface);
+}
+
+@container packops (max-width:920px) {
+  #packaging-operations .po-app button.po-kpi {
+    padding: min(12px, var(--po-space));
+  }
+}
+@container packops (max-width:650px) {
+}
+@container packops (max-width:370px) {
+  #packaging-operations .po-app button.po-kpi {
+    padding: 10px;
+  }
+}
+#packaging-operations {
+  height: 100dvh;
+  width: 100%;
+  overflow: auto;
+  background: var(--el-bg-color-page);
+  overscroll-behavior: contain;
+}
+#packaging-operations .po-app {
+  color-scheme: light;
+  min-height: 100dvh;
+}
+.dark #packaging-operations .po-app {
+  color-scheme: dark;
+}
+#packaging-operations .po-app :is(button:not(:disabled), select, summary) {
+  cursor: pointer;
+}
+#packaging-operations .po-app button:disabled {
+  cursor: not-allowed;
+}
+#packaging-operations .po-app :is(a, button, input, select, summary):focus-visible {
+  outline: 2px solid var(--po-accent);
+  outline-offset: 2px;
+}
+#packaging-operations .po-app :is(p, dd, div, small, h2, span, button) {
+  overflow-wrap: anywhere;
+}
+#packaging-operations .po-app .po-rank span:first-child {
+  text-align: left;
+}
+#packaging-operations .po-app .po-rank span:nth-child(2) {
+  text-align: right;
+}
+#packaging-operations .po-app .po-field {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 550;
+  min-width: 0;
+}
+#packaging-operations .po-app .po-field :is(input, select) {
+  min-height: 38px;
+  width: 100%;
+  font-weight: 400;
+}
+#packaging-operations .po-app .po-field input[type='file']::file-selector-button {
+  border: 0;
+  color: var(--po-accent);
+  background: var(--po-bluebg);
+  border-radius: 6px;
+  padding: 4px 10px;
+  margin-right: 10px;
+}
+#packaging-operations .po-app a {
+  color: var(--po-accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+#packaging-operations .po-app a:hover {
+  text-decoration: underline;
+}
+#packaging-operations .po-app .po-error {
+  color: var(--po-bad);
+  background: var(--po-surface);
+}
+#packaging-operations .po-app .po-frame {
+  align-content: start;
+}
+#packaging-operations .po-app .po-sidebar {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  min-height: 100dvh;
+}
+@container packops (max-width:815px) {
+  #packaging-operations .po-app .po-sidebar {
+    position: static;
+    min-height: auto;
+  }
+}
+@container packops (min-width:1300px) {
+  #packaging-operations .po-app .po-frame {
+    --po-space: 20px;
+    grid-template-columns: 184px minmax(0, 1fr);
+  }
+  #packaging-operations .po-app .po-content {
+    max-width: 1600px;
+    margin-inline: auto;
+    gap: 16px;
+  }
+  #packaging-operations .po-app .po-sidebar {
+    padding-inline: 14px;
+  }
+  #packaging-operations .po-app .po-logo {
+    font-size: 17px;
+  }
+}

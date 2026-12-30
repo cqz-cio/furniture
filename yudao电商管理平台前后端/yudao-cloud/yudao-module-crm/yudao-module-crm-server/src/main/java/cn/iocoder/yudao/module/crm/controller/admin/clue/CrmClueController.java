@@ -38,6 +38,7 @@ import org.springframework.web.bind.annotation.*;
 import java.io.IOException;
 import java.util.Collections;
 import java.util.List;
+import cn.iocoder.yudao.module.crm.service.inquiry.WebsiteCaseStore;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -57,6 +58,8 @@ public class CrmClueController {
 
     @Resource
     private CrmClueService clueService;
+    @Resource
+    private WebsiteCaseStore websiteCases;
     @Resource
     private CrmCustomerService customerService;
 
@@ -161,8 +164,12 @@ public class CrmClueController {
         Map<Long, AdminUserRespDTO> userMap = adminUserApi.getUserMap(convertListByFlatMap(list,
                 contact -> Stream.of(NumberUtils.parseLong(contact.getCreator()), contact.getOwnerUserId())));
         Map<Long, DeptRespDTO> deptMap = deptApi.getDeptMap(convertSet(userMap.values(), AdminUserRespDTO::getDeptId));
+        var ids = list.stream().filter(c -> c.getInquirySite() != null && !c.getInquirySite().isBlank())
+                .map(CrmClueDO::getId).toList();
+        var progress = ids.isEmpty() ? Map.<Long, CrmClueRespVO.WebsiteProgress>of() : websiteCases.progress(ids);
         // 2. 转换成 VO
         return BeanUtils.toBean(list, CrmClueRespVO.class, clueVO -> {
+            clueVO.setWebsiteProgress(progress.get(clueVO.getId()));
             clueVO.setAreaName(AreaUtils.format(clueVO.getAreaId()));
             // 2.1 设置客户名称
             MapUtils.findAndThen(customerMap, clueVO.getCustomerId(), customer -> clueVO.setCustomerName(customer.getName()));

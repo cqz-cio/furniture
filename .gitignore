@@ -5,6 +5,14 @@
 **/logs/
 _git-backups/
 **/sql/**/*.sql
+!/yudao电商管理平台前后端/yudao-cloud/sql/mysql/migrations/V059__website_inquiry_sales.sql
+!/yudao电商管理平台前后端/yudao-cloud/sql/mysql/migrations/V060__packaging_catalog.sql
+!/yudao电商管理平台前后端/yudao-cloud/sql/mysql/migrations/V061__website_sales_operations.sql
+!/yudao电商管理平台前后端/yudao-cloud/sql/mysql/migrations/V062__packaging_notices.sql
+!/yudao电商管理平台前后端/yudao-cloud/sql/mysql/migrations/V063__packaging_operations.sql
+!/yudao电商管理平台前后端/yudao-cloud/sql/mysql/migrations/V064__packaging_publication.sql
+!/yudao电商管理平台前后端/yudao-cloud/sql/mysql/migrations/V065__packaging_images.sql
+!/yudao电商管理平台前后端/yudao-cloud/sql/mysql/migrations/V066__packaging_issues.sql
 !**/src/test/resources/sql/**/*.sql
 .pnpm-store/
 .worktrees/

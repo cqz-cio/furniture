@@ -13,6 +13,7 @@ import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductUnitDO;
 import cn.iocoder.yudao.module.erp.dal.mysql.product.ErpProductMapper;
 import cn.iocoder.yudao.module.erp.service.common.ErpReferenceValidationService;
+import cn.iocoder.yudao.module.erp.service.packaging.PackagingMasterGuard;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -31,6 +32,9 @@ import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
 @Service
 @Validated
 public class ErpProductServiceImpl implements ErpProductService {
+
+    @Resource
+    private PackagingMasterGuard packagingMasterGuard;
 
     @Resource
     private ErpProductMapper productMapper;
@@ -56,6 +60,7 @@ public class ErpProductServiceImpl implements ErpProductService {
     public void updateProduct(ProductSaveReqVO updateReqVO) {
         // 校验存在
         validateProductExists(updateReqVO.getId());
+        packagingMasterGuard.requireUnlinked(PackagingMasterGuard.Kind.PRODUCT, updateReqVO.getId());
         validateProductMasterData(updateReqVO);
         // 更新
         ErpProductDO updateObj = BeanUtils.toBean(updateReqVO, ErpProductDO.class);
@@ -66,6 +71,7 @@ public class ErpProductServiceImpl implements ErpProductService {
     public void deleteProduct(Long id) {
         // 校验存在
         validateProductExists(id);
+        packagingMasterGuard.requireUnlinked(PackagingMasterGuard.Kind.PRODUCT, id);
         // 已进入网站映射、库存或业务单据的产品只能停用，不能删除主数据
         referenceValidationService.validateProductDeletable(id);
         // 删除

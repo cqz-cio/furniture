@@ -18,9 +18,18 @@
     </button>
   </div>
 
-  <InquiryMailHealthAlert ref="mailHealthRef" @configure="openMailSettings" />
+  <WebsiteWorklist v-if="websiteDesk" :stamp="taskStamp" :test-data="queryParams.testData" @open="openDetail" />
+  <InquiryMailHealthAlert v-if="!websiteDesk" ref="mailHealthRef" @configure="openMailSettings" />
 
-  <el-alert class="mb-16px" :closable="false" show-icon type="info">
+  <el-alert
+    v-if="localLab"
+    class="mb-16px"
+    :closable="false"
+    show-icon
+    type="info"
+    title="本机联调 · 演示询盘仅在测试租户流转。回执发布到本机网站，不会对外发信。"
+  />
+  <el-alert v-else class="mb-16px" :closable="false" show-icon type="info">
     <template #title>经营指标默认排除测试数据</template>
     <span>
       已隔离 {{ summary.testDataCount }} 条 TEST / QA / E2E
@@ -62,6 +71,21 @@
           placeholder="请输入邮箱"
           @keyup.enter="handleQuery"
         />
+      </el-form-item>
+      <el-form-item label="询盘类型" prop="inquiryType">
+        <el-select
+          v-model="queryParams.inquiryType"
+          class="!w-160px"
+          clearable
+          placeholder="全部类型"
+        >
+          <el-option
+            v-for="(label, value) in purposeLabels"
+            :key="value"
+            :label="label"
+            :value="value"
+          />
+        </el-select>
       </el-form-item>
       <el-form-item label="询盘主题" prop="inquirySubject">
         <el-input
@@ -190,24 +214,39 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="询盘主题" prop="inquirySubject" fixed="left" min-width="220">
+      <el-table-column label="询盘主题" prop="inquirySubject" fixed="left" min-width="295">
         <template #default="{ row }">
           <el-link :underline="false" type="primary" @click="openDetail(row.id)">
-            {{ row.inquirySubject || row.name }}
+            <template v-if="row.inquirySite"
+            >{{ purposeLabels[row.inquiryType] || row.inquiryType }} ·
+              {{ row.externalInquiryId }}</template
+            >
+            <template v-else>{{ row.inquirySubject || row.name }}</template>
           </el-link>
           <el-tag v-if="row.testData" class="ml-6px" size="small" type="info" effect="plain">
             测试
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="公司名称" prop="companyName" min-width="170">
-        <template #default="{ row }">{{ row.companyName || '待补充' }}</template>
+      <el-table-column label="负责人" width="126">
+        <template #default="{ row }">{{
+          row.inquirySite ? row.websiteProgress?.ownerName || '待分派' : row.ownerUserName
+        }}</template>
       </el-table-column>
-      <el-table-column label="联系人" prop="contactName" width="130" />
+      <el-table-column label="公司名称" prop="companyName" min-width="150">
+        <template #default="{ row }">{{
+          row.companyName || (row.inquirySite ? '未留公司' : '待补充')
+        }}</template>
+      </el-table-column>
+      <el-table-column label="联系人" prop="contactName" width="130">
+        <template #default="{ row }">{{ row.contactName || '未留姓名' }}</template>
+      </el-table-column>
       <el-table-column label="销售阶段" align="center" width="116">
-        <template #default="{ row }">{{ salesStageLabel(row.salesStage) }}</template>
+        <template #default="{ row }">{{
+          row.websiteProgress ? caseStage(row) : salesStageLabel(row.salesStage)
+        }}</template>
       </el-table-column>
-      <el-table-column label="响应 SLA" min-width="150">
+      <el-table-column :label="websiteDesk ? '对客回复' : '响应情况'" min-width="120">
         <template #default="{ row }">
           <el-tooltip :content="inquirySlaMeta(row).hint" placement="top">
             <el-tag :type="inquirySlaMeta(row).type" effect="plain">
@@ -218,16 +257,17 @@
       </el-table-column>
       <el-table-column label="下次跟进" min-width="160">
         <template #default="{ row }">
-          {{ row.contactNextTime ? formatDateTime(row.contactNextTime) : '待安排' }}
+          {{ row.contactNextTime ? formatDateTime(row.contactNextTime) : row.inquirySite && [50,60].includes(row.salesStage) ? '已结束' : '待安排' }}
         </template>
       </el-table-column>
       <el-table-column label="提交时间" prop="submittedAt" :formatter="dateFormatter" width="180" />
-      <el-table-column label="处理人" prop="ownerUserName" width="110" />
-      <el-table-column label="操作" align="center" fixed="right" width="190">
+      <el-table-column label="操作" align="center" fixed="right" :width="websiteDesk ? 105 : 190">
         <template #default="{ row }">
-          <el-button link type="primary" @click="openDetail(row.id)">查看</el-button>
+          <el-button link type="primary" @click="openDetail(row.id)">{{
+            row.inquirySite ? '进入询盘' : '查看'
+          }}</el-button>
           <el-button
-            v-if="row.processStatus === InquiryProcessStatus.PENDING"
+            v-if="!row.inquirySite && row.processStatus === InquiryProcessStatus.PENDING"
             v-hasPermi="['crm:clue:update', 'crm:clue:triage']"
             link
             type="primary"
@@ -235,7 +275,11 @@
           >
             开始处理
           </el-button>
-          <el-dropdown v-hasPermi="['crm:clue:update', 'crm:clue:triage']" class="ml-12px">
+          <el-dropdown
+            v-if="!row.inquirySite"
+            v-hasPermi="['crm:clue:update', 'crm:clue:triage']"
+            class="ml-12px"
+          >
             <el-button link type="primary">更多<Icon icon="ep:arrow-down" /></el-button>
             <template #dropdown>
               <el-dropdown-menu>
@@ -259,7 +303,11 @@
                 >
                   标记无效
                 </el-dropdown-item>
-                <el-dropdown-item v-hasPermi="['crm:clue:update']" divided @click="toggleTestData(row)">
+                <el-dropdown-item
+                  v-hasPermi="['crm:clue:update']"
+                  divided
+                  @click="toggleTestData(row)"
+                >
                   {{ row.testData ? '恢复为经营数据' : '标记为测试数据' }}
                 </el-dropdown-item>
               </el-dropdown-menu>
@@ -281,9 +329,13 @@
 
 <script setup lang="ts">
 import dayjs from 'dayjs'
+import { useUserStore } from '@/store/modules/user'
 import { dateFormatter } from '@/utils/formatTime'
 import download from '@/utils/download'
 import * as ClueApi from '@/api/crm/clue'
+import WebsiteWorklist from './WebsiteWorklist.vue'
+import { stages } from './detail/websiteCaseFields'
+import { purposeLabels } from '@/api/crm/clue/websiteCase'
 import { InquiryProcessStatus } from '@/api/crm/clue'
 import WebsiteInquiryMailSettings from './WebsiteInquiryMailSettings.vue'
 import InquiryMailHealthAlert from './InquiryMailHealthAlert.vue'
@@ -299,6 +351,7 @@ defineOptions({ name: 'CrmClue' })
 
 const message = useMessage()
 const loading = ref(true)
+const taskStamp = ref(0)
 const exportLoading = ref(false)
 const total = ref(0)
 const list = ref<ClueApi.ClueVO[]>([])
@@ -311,6 +364,23 @@ const summary = ref<ClueApi.InquirySummaryVO>({
   overdueCount: 0,
   testDataCount: 0
 })
+const localLab = import.meta.env.VITE_PACKAGING_LAB === 'true'
+const user = useUserStore()
+// Only explicitly provisioned website sales roles have this queue, never the platform wildcard.
+const websiteDesk = computed(() => {
+  const rights = user.getPermissions
+  return localLab || (!rights.has('*:*:*') && rights.has('crm:clue:query') &&
+    (rights.has('crm:inquiry:assign') || rights.has('crm:inquiry:handle')))
+})
+const caseStage = (row: ClueApi.ClueVO) => {
+  if (row.salesStage === ClueApi.InquirySalesStage.WON) return '已成交'
+  if (row.salesStage === ClueApi.InquirySalesStage.LOST) return '未成交'
+  const flow = row.websiteProgress
+  if (!flow?.ownerName) return '待分派'
+  if (flow.status === 'submitted')
+    return row.processStatus === InquiryProcessStatus.PENDING ? '待处理' : '处理中'
+  return stages[flow.status]
+}
 const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
@@ -318,8 +388,9 @@ const queryParams = reactive({
   contactName: undefined as string | undefined,
   email: undefined as string | undefined,
   inquirySubject: undefined as string | undefined,
+  inquiryType: undefined as string | undefined,
   processStatus: undefined as InquiryProcessStatus | undefined,
-  testData: false as boolean | undefined,
+  testData: localLab as boolean | undefined,
   priority: undefined as ClueApi.InquiryPriority | undefined,
   salesStage: undefined as ClueApi.InquirySalesStage | undefined,
   submittedAt: undefined as string[] | undefined
@@ -350,7 +421,7 @@ const summaryCards = computed(() => [
     value: summary.value.pendingCount,
     status: InquiryProcessStatus.PENDING,
     icon: 'ep:clock',
-    hint: '等待首次响应'
+    hint: '等待业务员处理'
   },
   {
     key: 'processing',
@@ -391,6 +462,7 @@ const getList = async () => {
     list.value = page.list
     total.value = page.total
     summary.value = aggregate
+    taskStamp.value++
   } finally {
     loading.value = false
   }
@@ -404,7 +476,7 @@ const handleQuery = () => {
 const resetQuery = () => {
   queryFormRef.value?.resetFields()
   queryParams.processStatus = undefined
-  queryParams.testData = false
+  queryParams.testData = localLab
   handleQuery()
 }
 
@@ -474,7 +546,12 @@ const handleMailSettingsSaved = () => {
   mailHealthRef.value?.refresh()
 }
 
+let firstVisit = true
 onMounted(getList)
+onActivated(() => {
+  if (!firstVisit) getList()
+  firstVisit = false
+})
 </script>
 
 <style scoped>

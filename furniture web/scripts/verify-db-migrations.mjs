@@ -9,6 +9,19 @@ const CLOUD_ROOT = resolve(SQL_ROOT, "../..");
 const SERVER_ROOT = resolve(CLOUD_ROOT, "yudao-server");
 const WORKFLOW_PATH = resolve(WEB_ROOT, "../.github/workflows/database-and-backend-ci.yml");
 
+// This list is independent of filesystem discovery. A missing final migration
+// still forms a contiguous sequence and would otherwise pass in a clean checkout.
+const packagingMigrations = [
+  "V059__website_inquiry_sales.sql",
+  "V060__packaging_catalog.sql",
+  "V061__website_sales_operations.sql",
+  "V062__packaging_notices.sql",
+  "V063__packaging_operations.sql",
+  "V064__packaging_publication.sql",
+  "V065__packaging_images.sql",
+  "V066__packaging_issues.sql",
+];
+
 export const buildMigrationChecks = () => {
   const migrationsRoot = resolve(SQL_ROOT, "migrations");
   return readdirSync(migrationsRoot)
@@ -26,6 +39,11 @@ export const buildMigrationChecks = () => {
 export const verifyDbMigrations = (checks = buildMigrationChecks()) => {
   const errors = [];
   const checked = [];
+  for (const name of packagingMigrations) {
+    if (!checks.some((entry) => entry.fileName === name)) {
+      errors.push(`Missing required packaging migration: ${name}`);
+    }
+  }
 
   checks.forEach((check, index) => {
     const expectedPrefix = `V${String(index + 1).padStart(3, "0")}__`;
