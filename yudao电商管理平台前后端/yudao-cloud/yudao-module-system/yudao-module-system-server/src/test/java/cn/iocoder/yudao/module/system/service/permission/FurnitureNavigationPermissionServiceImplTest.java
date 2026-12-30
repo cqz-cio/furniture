@@ -111,6 +111,24 @@ class FurnitureNavigationPermissionServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    void syncMenuPermissions_b2bClueDoesNotImplyWebsiteSalesRights() {
+        insertTargetPackageAndTenant(TenantBusinessModeEnum.B2B.getCode());
+        when(catalog.getMenuPaths()).thenReturn(Set.of("/crm/clue"));
+        when(catalog.getMenuPaths(any())).thenReturn(Set.of("/crm/clue"));
+        menuMapper.insert(buildMenu(1L, 0L, "/crm", MenuTypeEnum.DIR));
+        menuMapper.insert(buildMenu(2L, 1L, "clue", MenuTypeEnum.MENU));
+        menuMapper.insert(buildMenu(3L, 2L, "", MenuTypeEnum.BUTTON).setPermission("crm:clue:query"));
+        menuMapper.insert(buildMenu(4L, 2L, "", MenuTypeEnum.BUTTON).setPermission("crm:inquiry:assign"));
+        menuMapper.insert(buildMenu(5L, 2L, "", MenuTypeEnum.BUTTON).setPermission("crm:inquiry:handle"));
+
+        navigationPermissionService.syncMenuPermissions();
+
+        Set<Long> expected = Set.of(1L, 2L, 3L, 999L);
+        assertEquals(expected, tenantPackageMapper.selectById(TARGET_PACKAGE_ID).getMenuIds());
+        verify(tenantService).updateTenantRoleMenu(TARGET_TENANT_ID, expected);
+    }
+
+    @Test
     void syncMenuPermissions_b2bRemovesTransactionModulesAndKeepsProductCenter() {
         when(catalog.getMenuPaths()).thenReturn(Set.of("/mall/product/spu", "/mall/trade/order"));
         when(catalog.getMenuPaths(TenantBusinessModeEnum.B2B.getCode()))

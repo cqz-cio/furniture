@@ -180,6 +180,10 @@ public class FurnitureNavigationPermissionServiceImpl implements FurnitureNaviga
                     || !isMenuEnabled(menu, menuMap, enabledCache, new HashSet<>())) {
                 continue;
             }
+            // V059 的网站询盘操作挂在线索页下，必须由业务租户单独授权，不能从家具导航自动继承。
+            if (StrUtil.startWith(menu.getPermission(), "crm:inquiry:")) {
+                continue;
+            }
             if (belongsToMatchedRoute(menu, menuMap, matchedRouteIds)) {
                 desiredMenuIds.add(menu.getId());
             }
